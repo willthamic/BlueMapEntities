@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/phantom/main" }
+    {
+      "model": "minecraft:entity/phantom/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

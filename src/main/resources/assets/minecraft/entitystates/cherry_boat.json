@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/boat/cherry/main" }
+    {
+      "model": "minecraft:entity/boat/cherry/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

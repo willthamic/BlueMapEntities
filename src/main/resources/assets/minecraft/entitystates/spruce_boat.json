@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/boat/spruce/main" }
+    {
+      "model": "minecraft:entity/boat/spruce/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

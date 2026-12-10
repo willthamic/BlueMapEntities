@@ -73,6 +73,13 @@ public class CustomResourceModelRenderer implements EntityRenderer {
     private Model modelResource;
     private TileModelView tileModel;
     private int sunLight, blockLight;
+
+    /** when set, used instead of the light of the block the entity stands in */
+    private LightData lightOverride;
+
+    void setLightOverride(LightData light) {
+        this.lightOverride = light;
+    }
     private TintColorProvider tintProvider;
 
     @SuppressWarnings("unused")
@@ -125,13 +132,18 @@ public class CustomResourceModelRenderer implements EntityRenderer {
         render(entity, block, model, tintProvider, tileModel);
     }
 
+    /** Renders a model that does not belong to an entity, e.g. an item in a frame or on a shelf. */
+    void renderModel(BlockNeighborhood block, Model model, TintColorProvider tintProvider, TileModelView tileModel) {
+        render(null, block, model, tintProvider, tileModel);
+    }
+
     void render(Entity entity, BlockNeighborhood block, Model model, TintColorProvider tintProvider, TileModelView tileModel) {
         this.modelResource = model;
         this.tileModel = tileModel;
         this.tintProvider = tintProvider;
 
         // light calculation
-        LightData blockLightData = block.getLightData();
+        LightData blockLightData = lightOverride != null ? lightOverride : block.getLightData();
         this.sunLight = blockLightData.getSkyLight();
         this.blockLight = blockLightData.getBlockLight();
 

@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/blaze/main" }
+    {
+      "model": "minecraft:entity/blaze/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

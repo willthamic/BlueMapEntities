@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/boat/poplar/main" }
+    {
+      "model": "minecraft:entity/boat/poplar/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/evoker/main" }
+    {
+      "model": "minecraft:entity/evoker/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

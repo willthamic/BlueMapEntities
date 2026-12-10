@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/vex/main" }
+    {
+      "model": "minecraft:entity/vex/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

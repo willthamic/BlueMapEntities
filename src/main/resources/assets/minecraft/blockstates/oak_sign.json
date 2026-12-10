@@ -1,0 +1,80 @@
+{
+  "variants": {
+    "rotation=0": {
+      "model": "minecraft:block/oak_sign_rot_0",
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=1": {
+      "model": "minecraft:block/oak_sign_rot_1",
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=10": {
+      "model": "minecraft:block/oak_sign_rot_2",
+      "y": 180,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=11": {
+      "model": "minecraft:block/oak_sign_rot_3",
+      "y": 180,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=12": {
+      "model": "minecraft:block/oak_sign_rot_0",
+      "y": 270,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=13": {
+      "model": "minecraft:block/oak_sign_rot_1",
+      "y": 270,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=14": {
+      "model": "minecraft:block/oak_sign_rot_2",
+      "y": 270,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=15": {
+      "model": "minecraft:block/oak_sign_rot_3",
+      "y": 270,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=2": {
+      "model": "minecraft:block/oak_sign_rot_2",
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=3": {
+      "model": "minecraft:block/oak_sign_rot_3",
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=4": {
+      "model": "minecraft:block/oak_sign_rot_0",
+      "y": 90,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=5": {
+      "model": "minecraft:block/oak_sign_rot_1",
+      "y": 90,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=6": {
+      "model": "minecraft:block/oak_sign_rot_2",
+      "y": 90,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=7": {
+      "model": "minecraft:block/oak_sign_rot_3",
+      "y": 90,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=8": {
+      "model": "minecraft:block/oak_sign_rot_0",
+      "y": 180,
+      "renderer": "bluemap-entities:sign"
+    },
+    "rotation=9": {
+      "model": "minecraft:block/oak_sign_rot_1",
+      "y": 180,
+      "renderer": "bluemap-entities:sign"
+    }
+  }
+}

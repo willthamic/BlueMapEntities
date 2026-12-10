@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/bat/main" }
+    {
+      "model": "minecraft:entity/bat/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

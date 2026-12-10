@@ -1,0 +1,80 @@
+{
+ "texture_size": [
+  64,
+  32
+ ],
+ "textures": {
+  "0": "minecraft:entity/equipment/humanoid_leggings/netherite"
+ },
+ "elements": [
+  {
+   "name": "left_leg",
+   "from": [
+    -4.3,
+    0.6000004,
+    -2.4
+   ],
+   "to": [
+    0.5000001,
+    13.4,
+    2.4
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      1.0,
+      10.0,
+      2.0,
+      8.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      2.0,
+      8.0,
+      3.0,
+      10.0
+     ],
+     "texture": "#0"
+    },
+    "west": {
+     "uv": [
+      1.0,
+      10.0,
+      0.0,
+      16.0
+     ],
+     "texture": "#0"
+    },
+    "north": {
+     "uv": [
+      2.0,
+      10.0,
+      1.0,
+      16.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      3.0,
+      10.0,
+      2.0,
+      16.0
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      4.0,
+      10.0,
+      3.0,
+      16.0
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

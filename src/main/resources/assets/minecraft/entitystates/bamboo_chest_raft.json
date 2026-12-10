@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/chest_boat/bamboo/main" }
+    {
+      "model": "minecraft:entity/chest_boat/bamboo/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

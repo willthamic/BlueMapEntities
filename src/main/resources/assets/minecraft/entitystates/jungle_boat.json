@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/boat/jungle/main" }
+    {
+      "model": "minecraft:entity/boat/jungle/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

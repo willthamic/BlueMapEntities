@@ -1,0 +1,8 @@
+{
+  "parts": [
+    {
+      "renderer": "minecraft:painting",
+      "rotation": [0, 180, 0]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "minecraft:block/wall_banner_south",
+      "renderer": "bluemap-entities:banner"
+    },
+    "facing=west": {
+      "model": "minecraft:block/wall_banner_south",
+      "y": 90,
+      "renderer": "bluemap-entities:banner"
+    },
+    "facing=north": {
+      "model": "minecraft:block/wall_banner_south",
+      "y": 180,
+      "renderer": "bluemap-entities:banner"
+    },
+    "facing=east": {
+      "model": "minecraft:block/wall_banner_south",
+      "y": 270,
+      "renderer": "bluemap-entities:banner"
+    }
+  }
+}

@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "de.bluecolored.bluemap.entities"
-version = "1.5"
+version = "2.9.0"
 
 repositories {
     mavenCentral()
@@ -14,7 +14,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly ( "de.bluecolored:bluemap-core:5.23" )
+    compileOnly ( "de.bluecolored:bluemap-core:5.29" )
     compileOnly ( "org.projectlombok:lombok:1.18.46" )
     annotationProcessor ( "org.projectlombok:lombok:1.18.46" )
 

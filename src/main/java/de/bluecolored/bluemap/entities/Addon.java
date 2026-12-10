@@ -1,9 +1,14 @@
 package de.bluecolored.bluemap.entities;
 
+import de.bluecolored.bluemap.core.map.hires.block.BlockRendererType;
 import de.bluecolored.bluemap.core.map.hires.entity.EntityRendererType;
+import de.bluecolored.bluemap.core.map.hires.entity.ResourceModelRenderer;
 import de.bluecolored.bluemap.core.util.Key;
+import de.bluecolored.bluemap.core.world.mca.blockentity.BlockEntityType;
 import de.bluecolored.bluemap.core.world.mca.entity.EntityType;
 import de.bluecolored.bluemap.core.world.mca.entity.MCAEntity;
+import de.bluecolored.bluemap.entities.blockentity.BeaconBlockEntity;
+import de.bluecolored.bluemap.entities.blockentity.ShelfBlockEntity;
 import de.bluecolored.bluemap.entities.entity.*;
 import de.bluecolored.bluemap.entities.renderer.*;
 
@@ -23,6 +28,28 @@ public class Addon implements Runnable {
     /** all baby/dault models where "IsBaby" is a bool */
     private static final String[] BABY_TYPES = { "piglin", "zombified_piglin" };
 
+    /** paintings and other non-mob entities, toggled by "static-entities" in bluemap-entities.conf */
+    private static final String[] STATIC_TYPES = {
+            "painting", "item_frame", "glow_item_frame", "armor_stand", "end_crystal", "leash_knot", "cushion",
+            "minecart", "chest_minecart", "command_block_minecart", "furnace_minecart", "hopper_minecart",
+            "spawner_minecart", "tnt_minecart", "bamboo_raft", "bamboo_chest_raft",
+            "acacia_boat", "birch_boat", "cherry_boat", "dark_oak_boat", "jungle_boat", "mangrove_boat",
+            "oak_boat", "pale_oak_boat", "poplar_boat", "spruce_boat",
+            "acacia_chest_boat", "birch_chest_boat", "cherry_chest_boat", "dark_oak_chest_boat", "jungle_chest_boat",
+            "mangrove_chest_boat", "oak_chest_boat", "pale_oak_chest_boat", "poplar_chest_boat", "spruce_chest_boat"
+    };
+
+    /** monsters, toggled by "hostile-mobs"; every type in neither list counts as a passive mob */
+    private static final String[] HOSTILE_TYPES = {
+            "zombie", "husk", "drowned", "zombie_villager", "giant",
+            "skeleton", "wither_skeleton", "stray", "bogged", "parched",
+            "creeper", "spider", "cave_spider", "enderman", "endermite", "silverfish",
+            "blaze", "breeze", "vex", "guardian", "elder_guardian", "phantom", "ghast", "shulker", "creaking",
+            "slime", "magma_cube", "sulfur_cube", "hoglin", "zoglin", "piglin", "piglin_brute", "zombified_piglin",
+            "pillager", "vindicator", "evoker", "evoker_fangs", "illusioner", "witch", "ravager",
+            "warden", "wither", "ender_dragon", "zombie_nautilus"
+    };
+
     /** entrypoint when loaded as non-native addon */
     public static void init() {
         new Addon().run();
@@ -30,6 +57,12 @@ public class Addon implements Runnable {
 
     @Override
     public void run() {
+        RenderFilter.loadConfig();
+        for (String type : STATIC_TYPES)
+            RenderFilter.register(Key.minecraft(type), RenderFilter.Category.STATIC);
+        for (String type : HOSTILE_TYPES)
+            RenderFilter.register(Key.minecraft(type), RenderFilter.Category.HOSTILE);
+
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("llama"), Llama.class));
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("trader_llama"), TraderLlama.class));
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("bee"), Bee.class));
@@ -83,61 +116,76 @@ public class Addon implements Runnable {
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("villager"), Villager.class));
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("zombie_villager"), ZombieVillager.class));
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("cushion"), Cushion.class));
+        EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("painting"), Painting.class));
+        EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("item_frame"), ItemFrame.class));
+        EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("glow_item_frame"), ItemFrame.class));
 
 
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("llama"), LlamaRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("trader_llama"), LlamaRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("bee"), BeeRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("cat"), CatRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("ocelot"), OcelotRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("chicken"), ChickenRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("fox"), FoxRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("pig"), PigRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("tropical_fish"), TropicalFishRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("zombie"), ZombieRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("husk"), HuskRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("drowned"), DrownedRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("cow"), CowRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("sheep"), SheepRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("skeleton"), SkeletonRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("wither_skeleton"), SkeletonRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("stray"), SkeletonRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("bogged"), SkeletonRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("parched"), SkeletonRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("dolphin"), DolphinRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("squid"), SquidRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("glow_squid"), SquidRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("horse"), HorseRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("zombie_horse"), HostileHorseRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("skeleton_horse"), HostileHorseRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("donkey"), ChestedHorseRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("mule"), ChestedHorseRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("armadillo"), ArmadilloRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("snow_golem"), SnowGolemRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("axolotl"), AxolotlRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("camel"), CamelRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("camel_husk"), CamelRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("copper_golem"), CopperGolemRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("frog"), FrogRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("ghast"), GhastRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("happy_ghast"), GhastRenderer::new));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("llama"), FilteredRenderer.wrap(LlamaRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("trader_llama"), FilteredRenderer.wrap(LlamaRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("bee"), FilteredRenderer.wrap(BeeRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("cat"), FilteredRenderer.wrap(CatRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("ocelot"), FilteredRenderer.wrap(OcelotRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("chicken"), FilteredRenderer.wrap(ChickenRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("fox"), FilteredRenderer.wrap(FoxRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("pig"), FilteredRenderer.wrap(PigRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("tropical_fish"), FilteredRenderer.wrap(TropicalFishRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("zombie"), FilteredRenderer.wrap(ZombieRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("husk"), FilteredRenderer.wrap(HuskRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("drowned"), FilteredRenderer.wrap(DrownedRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("cow"), FilteredRenderer.wrap(CowRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("sheep"), FilteredRenderer.wrap(SheepRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("skeleton"), FilteredRenderer.wrap(SkeletonRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("wither_skeleton"), FilteredRenderer.wrap(SkeletonRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("stray"), FilteredRenderer.wrap(SkeletonRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("bogged"), FilteredRenderer.wrap(SkeletonRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("parched"), FilteredRenderer.wrap(SkeletonRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("dolphin"), FilteredRenderer.wrap(DolphinRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("squid"), FilteredRenderer.wrap(SquidRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("glow_squid"), FilteredRenderer.wrap(SquidRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("horse"), FilteredRenderer.wrap(HorseRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("zombie_horse"), FilteredRenderer.wrap(HostileHorseRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("skeleton_horse"), FilteredRenderer.wrap(HostileHorseRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("donkey"), FilteredRenderer.wrap(ChestedHorseRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("mule"), FilteredRenderer.wrap(ChestedHorseRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("armadillo"), FilteredRenderer.wrap(ArmadilloRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("snow_golem"), FilteredRenderer.wrap(SnowGolemRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("axolotl"), FilteredRenderer.wrap(AxolotlRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("camel"), FilteredRenderer.wrap(CamelRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("camel_husk"), FilteredRenderer.wrap(CamelRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("copper_golem"), FilteredRenderer.wrap(CopperGolemRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("frog"), FilteredRenderer.wrap(FrogRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("ghast"), FilteredRenderer.wrap(GhastRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("happy_ghast"), FilteredRenderer.wrap(GhastRenderer::new)));
         for (String type : AGE_TYPES)
-            EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft(type), AgeRenderer::new));
+            EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft(type), FilteredRenderer.wrap(AgeRenderer::new)));
         for (String type : BABY_TYPES)
-            EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft(type), BabyRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("mooshroom"), VariantRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("zombie_nautilus"), VariantRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("rabbit"), VariantRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("parrot"), VariantRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("wolf"), WolfRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("salmon"), SalmonRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("armor_stand"), ArmorStandRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("pufferfish"), PufferfishRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("slime"), CubeRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("magma_cube"), CubeRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("villager"), VillagerRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("zombie_villager"), VillagerRenderer::new));
-        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("cushion"), CushionRenderer::new));
+            EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft(type), FilteredRenderer.wrap(BabyRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("mooshroom"), FilteredRenderer.wrap(VariantRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("zombie_nautilus"), FilteredRenderer.wrap(VariantRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("rabbit"), FilteredRenderer.wrap(VariantRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("parrot"), FilteredRenderer.wrap(VariantRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("wolf"), FilteredRenderer.wrap(WolfRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("salmon"), FilteredRenderer.wrap(SalmonRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("armor_stand"), FilteredRenderer.wrap(ArmorStandRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("pufferfish"), FilteredRenderer.wrap(PufferfishRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("slime"), FilteredRenderer.wrap(CubeRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("magma_cube"), FilteredRenderer.wrap(CubeRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("villager"), FilteredRenderer.wrap(VillagerRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("zombie_villager"), FilteredRenderer.wrap(VillagerRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("cushion"), FilteredRenderer.wrap(CushionRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("painting"), FilteredRenderer.wrap(PaintingRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(new Key("bluemap-entities", "item_frame"), FilteredRenderer.wrap(ItemFrameRenderer::new)));
+
+        // entitystate parts without a renderer of their own point here, so the filter applies to them too
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(new Key("bluemap-entities", "fixed"), FilteredRenderer.wrap(ResourceModelRenderer::new)));
+
+        BlockRendererType.REGISTRY.register(new BlockRendererType.Impl(new Key("bluemap-entities", "sign"), SignTextRenderer::new));
+        BlockRendererType.REGISTRY.register(new BlockRendererType.Impl(new Key("bluemap-entities", "banner"), BannerPatternRenderer::new));
+        BlockRendererType.REGISTRY.register(new BlockRendererType.Impl(new Key("bluemap-entities", "shelf"), ShelfItemRenderer::new));
+        BlockEntityType.REGISTRY.register(new BlockEntityType.Impl(Key.minecraft("shelf"), ShelfBlockEntity.class));
+        BlockRendererType.REGISTRY.register(new BlockRendererType.Impl(new Key("bluemap-entities", "beacon"), BeaconBeamRenderer::new));
+        BlockEntityType.REGISTRY.register(new BlockEntityType.Impl(Key.minecraft("beacon"), BeaconBlockEntity.class));
     }
 
 }

@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/boat/acacia/main" }
+    {
+      "model": "minecraft:entity/boat/acacia/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

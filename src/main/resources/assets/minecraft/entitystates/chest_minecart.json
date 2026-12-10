@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/chest_minecart/main" }
+    {
+      "model": "minecraft:entity/chest_minecart/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

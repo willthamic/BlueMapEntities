@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/spider/main" }
+    {
+      "model": "minecraft:entity/spider/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

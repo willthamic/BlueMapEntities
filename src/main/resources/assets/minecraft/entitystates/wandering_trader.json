@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/wandering_trader/main" }
+    {
+      "model": "minecraft:entity/wandering_trader/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

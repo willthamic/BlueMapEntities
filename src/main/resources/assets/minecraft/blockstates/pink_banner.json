@@ -1,0 +1,83 @@
+{
+  "variants": {
+    "rotation=0": {
+      "model": "minecraft:block/banner_rot_0",
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=1": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 22.5,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=2": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 45.0,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=3": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 67.5,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=4": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 90.0,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=5": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 112.5,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=6": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 135.0,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=7": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 157.5,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=8": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 180.0,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=9": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 202.5,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=10": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 225.0,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=11": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 247.5,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=12": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 270.0,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=13": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 292.5,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=14": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 315.0,
+      "renderer": "bluemap-entities:banner"
+    },
+    "rotation=15": {
+      "model": "minecraft:block/banner_rot_0",
+      "y": 337.5,
+      "renderer": "bluemap-entities:banner"
+    }
+  }
+}

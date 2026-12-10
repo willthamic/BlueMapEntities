@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/chest_boat/poplar/main" }
+    {
+      "model": "minecraft:entity/chest_boat/poplar/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

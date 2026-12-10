@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/chest_boat/birch/main" }
+    {
+      "model": "minecraft:entity/chest_boat/birch/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

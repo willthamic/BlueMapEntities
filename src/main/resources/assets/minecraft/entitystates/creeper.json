@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/creeper/main" }
+    {
+      "model": "minecraft:entity/creeper/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

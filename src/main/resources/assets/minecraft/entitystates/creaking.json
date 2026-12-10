@@ -1,6 +1,12 @@
 {
   "parts": [
-    { "model": "minecraft:entity/creaking/main" },
-    { "model": "minecraft:entity/creaking/eyes" }
+    {
+      "model": "minecraft:entity/creaking/main",
+      "renderer": "bluemap-entities:fixed"
+    },
+    {
+      "model": "minecraft:entity/creaking/eyes",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

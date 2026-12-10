@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/vindicator/main" }
+    {
+      "model": "minecraft:entity/vindicator/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

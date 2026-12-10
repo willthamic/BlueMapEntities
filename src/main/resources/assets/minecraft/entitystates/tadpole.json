@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/tadpole/main" }
+    {
+      "model": "minecraft:entity/tadpole/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

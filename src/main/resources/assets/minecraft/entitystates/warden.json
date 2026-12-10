@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/warden/main" }
+    {
+      "model": "minecraft:entity/warden/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

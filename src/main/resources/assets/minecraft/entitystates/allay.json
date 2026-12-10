@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/allay/main" }
+    {
+      "model": "minecraft:entity/allay/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

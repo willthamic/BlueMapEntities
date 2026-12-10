@@ -1,0 +1,381 @@
+{
+ "stand_parts": [
+  "base_plate",
+  "body",
+  "head",
+  "left_arm",
+  "left_body_stick",
+  "left_leg",
+  "right_arm",
+  "right_body_stick",
+  "right_leg",
+  "shoulder_stick"
+ ],
+ "stand_pivots": {
+  "head": [
+   -0.0,
+   23.0,
+   0.0
+  ],
+  "left_body_stick": [
+   -0.0,
+   24.0,
+   0.0
+  ],
+  "right_arm": [
+   5.0,
+   22.0,
+   0.0
+  ],
+  "left_leg": [
+   -1.9,
+   12.0,
+   0.0
+  ],
+  "left_arm": [
+   -5.0,
+   22.0,
+   0.0
+  ],
+  "right_leg": [
+   1.9,
+   12.0,
+   0.0
+  ],
+  "shoulder_stick": [
+   -0.0,
+   24.0,
+   0.0
+  ],
+  "right_body_stick": [
+   -0.0,
+   24.0,
+   0.0
+  ],
+  "base_plate": [
+   -0.0,
+   12.0,
+   0.0
+  ],
+  "body": [
+   -0.0,
+   24.0,
+   0.0
+  ]
+ },
+ "armor_parts": {
+  "head": [
+   "head"
+  ],
+  "chest": [
+   "body",
+   "left_arm",
+   "right_arm"
+  ],
+  "legs": [
+   "body",
+   "left_leg",
+   "right_leg"
+  ],
+  "feet": [
+   "left_leg",
+   "right_leg"
+  ]
+ },
+ "armor_pivots": {
+  "head": [
+   -0.0,
+   23.0,
+   0.0
+  ],
+  "right_arm": [
+   5.0,
+   22.0,
+   0.0
+  ],
+  "left_leg": [
+   -1.9,
+   13.0,
+   0.0
+  ],
+  "left_arm": [
+   -5.0,
+   22.0,
+   0.0
+  ],
+  "right_leg": [
+   1.9,
+   13.0,
+   0.0
+  ],
+  "body": [
+   -0.0,
+   24.0,
+   0.0
+  ]
+ },
+ "small_stand_pivots": {
+  "head": [
+   -0.0,
+   11.25,
+   0.0,
+   0.75
+  ],
+  "left_body_stick": [
+   -0.0,
+   12.0,
+   0.0,
+   0.5
+  ],
+  "right_arm": [
+   2.5,
+   11.0,
+   0.0,
+   0.5
+  ],
+  "left_leg": [
+   -0.95,
+   6.0,
+   0.0,
+   0.5
+  ],
+  "left_arm": [
+   -2.5,
+   11.0,
+   0.0,
+   0.5
+  ],
+  "right_leg": [
+   0.95,
+   6.0,
+   0.0,
+   0.5
+  ],
+  "shoulder_stick": [
+   -0.0,
+   12.0,
+   0.0,
+   0.5
+  ],
+  "right_body_stick": [
+   -0.0,
+   12.0,
+   0.0,
+   0.5
+  ],
+  "base_plate": [
+   -0.0,
+   6.0,
+   0.0,
+   0.5
+  ],
+  "body": [
+   -0.0,
+   12.0,
+   0.0,
+   0.5
+  ]
+ },
+ "small_armor_pivots": {
+  "head": [
+   -0.0,
+   11.25,
+   0.0,
+   0.75
+  ],
+  "right_arm": [
+   2.5,
+   11.0,
+   0.0,
+   0.5
+  ],
+  "left_leg": [
+   -0.95,
+   6.5,
+   0.0,
+   0.5
+  ],
+  "left_arm": [
+   -2.5,
+   11.0,
+   0.0,
+   0.5
+  ],
+  "right_leg": [
+   0.95,
+   6.5,
+   0.0,
+   0.5
+  ],
+  "body": [
+   -0.0,
+   12.0,
+   0.0,
+   0.5
+  ]
+ },
+ "assets": {
+  "minecraft:chainmail": {
+   "humanoid": [
+    {
+     "texture": "chainmail",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ],
+   "humanoid_leggings": [
+    {
+     "texture": "chainmail",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ]
+  },
+  "minecraft:copper": {
+   "humanoid": [
+    {
+     "texture": "copper",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ],
+   "humanoid_leggings": [
+    {
+     "texture": "copper",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ]
+  },
+  "minecraft:diamond": {
+   "humanoid": [
+    {
+     "texture": "diamond",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ],
+   "humanoid_leggings": [
+    {
+     "texture": "diamond",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ]
+  },
+  "minecraft:gold": {
+   "humanoid": [
+    {
+     "texture": "gold",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ],
+   "humanoid_leggings": [
+    {
+     "texture": "gold",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ]
+  },
+  "minecraft:iron": {
+   "humanoid": [
+    {
+     "texture": "iron",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ],
+   "humanoid_leggings": [
+    {
+     "texture": "iron",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ]
+  },
+  "minecraft:leather": {
+   "humanoid": [
+    {
+     "texture": "leather",
+     "dyeable": true,
+     "undyed_color": -6265536
+    },
+    {
+     "texture": "leather_overlay",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ],
+   "humanoid_leggings": [
+    {
+     "texture": "leather",
+     "dyeable": true,
+     "undyed_color": -6265536
+    },
+    {
+     "texture": "leather_overlay",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ]
+  },
+  "minecraft:netherite": {
+   "humanoid": [
+    {
+     "texture": "netherite",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ],
+   "humanoid_leggings": [
+    {
+     "texture": "netherite",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ]
+  },
+  "minecraft:turtle_scute": {
+   "humanoid": [
+    {
+     "texture": "turtle_scute",
+     "dyeable": false,
+     "undyed_color": null
+    }
+   ]
+  }
+ },
+ "items": {
+  "minecraft:chainmail_boots": "minecraft:chainmail",
+  "minecraft:chainmail_chestplate": "minecraft:chainmail",
+  "minecraft:chainmail_helmet": "minecraft:chainmail",
+  "minecraft:chainmail_leggings": "minecraft:chainmail",
+  "minecraft:copper_boots": "minecraft:copper",
+  "minecraft:copper_chestplate": "minecraft:copper",
+  "minecraft:copper_helmet": "minecraft:copper",
+  "minecraft:copper_leggings": "minecraft:copper",
+  "minecraft:diamond_boots": "minecraft:diamond",
+  "minecraft:diamond_chestplate": "minecraft:diamond",
+  "minecraft:diamond_helmet": "minecraft:diamond",
+  "minecraft:diamond_leggings": "minecraft:diamond",
+  "minecraft:golden_boots": "minecraft:gold",
+  "minecraft:golden_chestplate": "minecraft:gold",
+  "minecraft:golden_helmet": "minecraft:gold",
+  "minecraft:golden_leggings": "minecraft:gold",
+  "minecraft:iron_boots": "minecraft:iron",
+  "minecraft:iron_chestplate": "minecraft:iron",
+  "minecraft:iron_helmet": "minecraft:iron",
+  "minecraft:iron_leggings": "minecraft:iron",
+  "minecraft:leather_boots": "minecraft:leather",
+  "minecraft:leather_chestplate": "minecraft:leather",
+  "minecraft:leather_helmet": "minecraft:leather",
+  "minecraft:leather_leggings": "minecraft:leather",
+  "minecraft:netherite_boots": "minecraft:netherite",
+  "minecraft:netherite_chestplate": "minecraft:netherite",
+  "minecraft:netherite_helmet": "minecraft:netherite",
+  "minecraft:netherite_leggings": "minecraft:netherite",
+  "minecraft:turtle_helmet": "minecraft:turtle_scute"
+ }
+}

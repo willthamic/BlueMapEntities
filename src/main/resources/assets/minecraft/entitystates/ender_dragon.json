@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/ender_dragon/main" }
+    {
+      "model": "minecraft:entity/ender_dragon/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

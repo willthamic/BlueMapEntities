@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/iron_golem/main" }
+    {
+      "model": "minecraft:entity/iron_golem/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

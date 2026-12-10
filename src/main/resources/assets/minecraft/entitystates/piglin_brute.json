@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/piglin_brute/main" }
+    {
+      "model": "minecraft:entity/piglin_brute/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

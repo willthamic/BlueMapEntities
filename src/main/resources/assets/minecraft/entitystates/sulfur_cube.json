@@ -1,6 +1,12 @@
 {
   "parts": [
-    { "model": "minecraft:entity/sulfur_cube/main" },
-    { "model": "minecraft:entity/sulfur_cube/inner" }
+    {
+      "model": "minecraft:entity/sulfur_cube/main",
+      "renderer": "bluemap-entities:fixed"
+    },
+    {
+      "model": "minecraft:entity/sulfur_cube/inner",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

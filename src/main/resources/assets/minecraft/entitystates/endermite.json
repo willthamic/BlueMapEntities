@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/endermite/main" }
+    {
+      "model": "minecraft:entity/endermite/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

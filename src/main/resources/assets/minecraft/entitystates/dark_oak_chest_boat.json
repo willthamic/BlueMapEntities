@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/chest_boat/dark_oak/main" }
+    {
+      "model": "minecraft:entity/chest_boat/dark_oak/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

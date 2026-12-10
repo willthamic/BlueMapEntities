@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/guardian/main" }
+    {
+      "model": "minecraft:entity/guardian/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

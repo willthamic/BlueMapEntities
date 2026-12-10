@@ -1,0 +1,7 @@
+{
+  "parts": [
+    {
+      "renderer": "bluemap-entities:item_frame"
+    }
+  ]
+}

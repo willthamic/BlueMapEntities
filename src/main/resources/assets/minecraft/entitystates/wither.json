@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/wither/main" }
+    {
+      "model": "minecraft:entity/wither/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

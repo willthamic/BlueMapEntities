@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "beam": "minecraft:entity/beacon/beacon_beam",
+    "glow": "bluemap-entities:entity/beacon/beacon_beam_glow"
+  }
+}

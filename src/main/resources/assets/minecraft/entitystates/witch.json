@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/witch/main" }
+    {
+      "model": "minecraft:entity/witch/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

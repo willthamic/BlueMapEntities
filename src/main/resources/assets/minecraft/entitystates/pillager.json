@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/pillager/main" }
+    {
+      "model": "minecraft:entity/pillager/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

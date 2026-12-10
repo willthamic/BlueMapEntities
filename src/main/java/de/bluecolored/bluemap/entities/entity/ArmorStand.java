@@ -25,10 +25,13 @@
 package de.bluecolored.bluemap.entities.entity;
 
 import de.bluecolored.bluemap.core.world.mca.entity.MCAEntity;
+import de.bluecolored.bluemap.entities.data.EquipmentData;
 import de.bluecolored.bluenbt.NBTName;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.ToString;
+
+import java.util.List;
 
 @Getter
 @EqualsAndHashCode(callSuper = true)
@@ -37,4 +40,58 @@ import lombok.ToString;
 public class ArmorStand extends MCAEntity {
 
     @NBTName("Small") boolean small;
+    @NBTName("ShowArms") boolean showArms;
+    @NBTName("NoBasePlate") boolean noBasePlate;
+    @NBTName("Invisible") boolean invisible;
+    @NBTName("Marker") boolean marker;
+    @NBTName("Pose") Pose pose;
+    @NBTName("equipment") EquipmentData equipment;
+    @NBTName("attributes") List<Attribute> attributes = List.of();
+
+    /**
+     * The minecraft:scale attribute, which vanilla applies to the whole stand and everything it holds. Computed like vanilla's
+     * AttributeInstance: base plus add_value modifiers, then add_multiplied_base, then add_multiplied_total, clamped to 1/16..16.
+     */
+    public float getScale() {
+        if (attributes == null) return 1f;
+        for (Attribute attribute : attributes) {
+            if (!"minecraft:scale".equals(attribute.id) && !"scale".equals(attribute.id)) continue;
+            List<Modifier> modifiers = attribute.modifiers == null ? List.of() : attribute.modifiers;
+            double base = attribute.base;
+            for (Modifier m : modifiers)
+                if ("add_value".equals(m.operation)) base += m.amount;
+            double value = base;
+            for (Modifier m : modifiers)
+                if ("add_multiplied_base".equals(m.operation)) value += base * m.amount;
+            for (Modifier m : modifiers)
+                if ("add_multiplied_total".equals(m.operation)) value *= 1 + m.amount;
+            return (float) Math.max(0.0625, Math.min(16.0, value));
+        }
+        return 1f;
+    }
+
+    @ToString
+    public static class Attribute {
+        @NBTName("id") String id;
+        @NBTName("base") double base = 1;
+        @NBTName("modifiers") List<Modifier> modifiers = List.of();
+    }
+
+    @ToString
+    public static class Modifier {
+        @NBTName("amount") double amount;
+        @NBTName("operation") String operation;
+    }
+
+    /** limb rotations in degrees, a missing entry means vanilla's default pose for that limb */
+    @Getter
+    @ToString
+    public static class Pose {
+        @NBTName("Head") float[] head;
+        @NBTName("Body") float[] body;
+        @NBTName("LeftArm") float[] leftArm;
+        @NBTName("RightArm") float[] rightArm;
+        @NBTName("LeftLeg") float[] leftLeg;
+        @NBTName("RightLeg") float[] rightLeg;
+    }
 }

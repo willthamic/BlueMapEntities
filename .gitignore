@@ -5,4 +5,5 @@ gradle.properties
 logs
 run
 run-client
-src/main/resources/assets/minecraft/models/
+src/main/resources/assets/minecraft/models/entity/*
+!src/main/resources/assets/minecraft/models/entity/painting/

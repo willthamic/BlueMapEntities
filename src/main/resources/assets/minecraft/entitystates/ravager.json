@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/ravager/main" }
+    {
+      "model": "minecraft:entity/ravager/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

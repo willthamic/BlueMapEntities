@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/boat/mangrove/main" }
+    {
+      "model": "minecraft:entity/boat/mangrove/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

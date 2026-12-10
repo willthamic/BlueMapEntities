@@ -1,0 +1,9 @@
+{
+  "textures": {
+    "0": "minecraft:font/nonlatin_european",
+    "1": "minecraft:font/accented",
+    "2": "minecraft:font/ascii",
+    "unifont_0": "bluemap-entities:font/unifont_0",
+    "unifont_1": "bluemap-entities:font/unifont_1"
+  }
+}

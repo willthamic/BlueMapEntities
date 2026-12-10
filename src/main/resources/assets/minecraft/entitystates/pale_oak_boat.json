@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/boat/pale_oak/main" }
+    {
+      "model": "minecraft:entity/boat/pale_oak/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

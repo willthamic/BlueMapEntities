@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/shulker/main" }
+    {
+      "model": "minecraft:entity/shulker/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/illusioner/main" }
+    {
+      "model": "minecraft:entity/illusioner/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

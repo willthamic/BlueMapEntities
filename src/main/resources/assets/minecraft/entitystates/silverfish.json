@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/silverfish/main" }
+    {
+      "model": "minecraft:entity/silverfish/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

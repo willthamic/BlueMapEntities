@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/leash_knot/main" }
+    {
+      "model": "minecraft:entity/leash_knot/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

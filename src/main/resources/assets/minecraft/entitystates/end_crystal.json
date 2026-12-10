@@ -1,5 +1,8 @@
 {
   "parts": [
-    { "model": "minecraft:entity/end_crystal/main" }
+    {
+      "model": "minecraft:entity/end_crystal/main",
+      "renderer": "bluemap-entities:fixed"
+    }
   ]
 }

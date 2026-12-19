@@ -41,7 +41,7 @@ public class Addon implements Runnable {
 
     /** monsters, toggled by "hostile-mobs"; every type in neither list counts as a passive mob */
     private static final String[] HOSTILE_TYPES = {
-            "zombie", "husk", "drowned", "zombie_villager", "giant",
+            "zombie", "husk", "drowned", "frostbite", "zombie_villager", "giant",
             "skeleton", "wither_skeleton", "stray", "bogged", "parched",
             "creeper", "spider", "cave_spider", "enderman", "endermite", "silverfish",
             "blaze", "breeze", "vex", "guardian", "elder_guardian", "phantom", "ghast", "shulker", "creaking",
@@ -75,6 +75,7 @@ public class Addon implements Runnable {
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("zombie"), Zombie.class));
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("husk"), Zombie.class));
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("drowned"), Zombie.class));
+        EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("frostbite"), Zombie.class));
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("cow"), AgeVariantEntity.class));
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("sheep"), Sheep.class));
         EntityType.REGISTRY.register(new EntityType.Impl(Key.minecraft("skeleton"), Skeleton.class));
@@ -133,6 +134,7 @@ public class Addon implements Runnable {
         EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("zombie"), FilteredRenderer.wrap(ZombieRenderer::new)));
         EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("husk"), FilteredRenderer.wrap(HuskRenderer::new)));
         EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("drowned"), FilteredRenderer.wrap(DrownedRenderer::new)));
+        EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("frostbite"), FilteredRenderer.wrap(FrostbiteRenderer::new)));
         EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("cow"), FilteredRenderer.wrap(CowRenderer::new)));
         EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("sheep"), FilteredRenderer.wrap(SheepRenderer::new)));
         EntityRendererType.REGISTRY.register(new EntityRendererType.Impl(Key.minecraft("skeleton"), FilteredRenderer.wrap(SkeletonRenderer::new)));

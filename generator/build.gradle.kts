@@ -1,13 +1,13 @@
 plugins {
     java
-    id("net.fabricmc.fabric-loom") version "1.17.19"
+    id("net.fabricmc.fabric-loom") version "1.19.7"
 }
 
-val mcVersion = (findProperty("mcVersion") as String?) ?: "26.3"
+val mcVersion = (findProperty("mcVersion") as String?) ?: "26.4.1"
 val loaderVersion = (findProperty("loaderVersion") as String?) ?: "0.19.3"
 val serverDir = layout.projectDirectory.dir("run")
 
-val fabricApiVersion = "0.160.6+26.3"
+val fabricApiVersion = "0.170.0+26.4.1"
 val bluemapVersion = "5.27-fabric"
 
 java {

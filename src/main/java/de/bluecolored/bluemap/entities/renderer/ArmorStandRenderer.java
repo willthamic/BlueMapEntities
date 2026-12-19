@@ -149,6 +149,10 @@ public class ArmorStandRenderer extends CustomResourceModelRenderer {
             for (String limb : standParts) {
                 if (!stand.isShowArms() && limb.endsWith("_arm")) continue;
                 if (stand.isNoBasePlate() && limb.equals("base_plate")) continue;
+                if (stand.isSmall() && limb.equals("head")) {
+                    renderSmallHead(stand, block, pivots.get(limb), tileModel);
+                    continue;
+                }
                 renderLimb(stand, block, "armor_stand/stand/" + limb, TintColorProvider.NO_TINT, standPivots.get(limb), pivots.get(limb), standRotation(stand, limb), tileModel);
             }
         }
@@ -316,6 +320,20 @@ public class ArmorStandRenderer extends CustomResourceModelRenderer {
     private static float[] rotationZ(float degrees) {
         float c = (float) Math.cos(Math.toRadians(degrees)), s = (float) Math.sin(Math.toRadians(degrees));
         return new float[]{c, -s, 0f, 0f, s, c, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f};
+    }
+
+    /**
+     * Vanilla 26.4's ArmorStandModelTransformer thins the small stand's head stick to 2/3 in x and z (CubeDefinition.growByFactor,
+     * about the cube's center, which sits on the pivot's x and z) before the usual small-stand pivot and scale.
+     */
+    private void renderSmallHead(ArmorStand stand, BlockNeighborhood block, float[] pivot, TileModelView tileModel) {
+        float[] restPivot = standPivots.get("head");
+        TileModelView limb = tileModel.initialize();
+        super.render(stand, block, new ResourcePath<>("bluemap-entities", "armor_stand/stand/head"), TintColorProvider.NO_TINT, limb);
+        limb.translate(-restPivot[0] / 16f, 0f, -restPivot[2] / 16f)
+                .scale(2f / 3f, 1f, 2f / 3f)
+                .translate(restPivot[0] / 16f, 0f, restPivot[2] / 16f);
+        pose(limb, restPivot, pivot, standRotation(stand, "head"));
     }
 
     private void renderLimb(Entity entity, BlockNeighborhood block, String model, TintColorProvider tint,

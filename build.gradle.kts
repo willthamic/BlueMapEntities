@@ -15,6 +15,7 @@ repositories {
 
 dependencies {
     compileOnly ( "de.bluecolored:bluemap-core:5.31" )
+    compileOnly ( "de.bluecolored:bluemap-api:2.8.4" )
     compileOnly ( "org.projectlombok:lombok:1.18.46" )
     annotationProcessor ( "org.projectlombok:lombok:1.18.46" )
 

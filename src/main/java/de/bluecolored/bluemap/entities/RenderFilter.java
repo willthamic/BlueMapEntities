@@ -58,6 +58,7 @@ public final class RenderFilter {
     private static boolean beaconBeams = true;
     private static boolean itemDepthArmorStands = true;
     private static boolean itemDepthFramesAndShelves = false;
+    private static boolean playerModels = true;
 
     private static final Map<Key, Category> CATEGORIES = new HashMap<>();
 
@@ -99,6 +100,11 @@ public final class RenderFilter {
     /** the same for items in item frames and on shelves, off by default: there the depth barely shows and adds the most faces */
     public static boolean isItemDepthFramesAndShelves() {
         return itemDepthFramesAndShelves;
+    }
+
+    /** draw live players as 3D models with their skins in the webapp, instead of only the head icon */
+    public static boolean isPlayerModels() {
+        return playerModels;
     }
 
     public static boolean isBannerPatterns() {
@@ -160,6 +166,7 @@ public final class RenderFilter {
         beaconBeams = parse(props, "beacon-beams", beaconBeams);
         itemDepthArmorStands = parse(props, "item-depth-armor-stands", itemDepthArmorStands);
         itemDepthFramesAndShelves = parse(props, "item-depth-frames-and-shelves", itemDepthFramesAndShelves);
+        playerModels = parse(props, "player-models", playerModels);
         Logger.global.logInfo("bluemap-entities: config loaded (static-entities=%s, passive-mobs=%s, hostile-mobs=%s, named-mobs=%s)"
                 .formatted(staticEntities, passiveMobs, hostileMobs, namedMobs));
     }
@@ -219,6 +226,10 @@ public final class RenderFilter {
                     # the same for items in item frames and on shelves; seen from the front the depth barely shows,
                     # and walls full of frames get a lot of extra faces
                     item-depth-frames-and-shelves=false
+
+                    # draw online players as 3D models with their skins in the web map (up close; the head icon stays
+                    # when zoomed out). Skins are saved when a player joins, so players need to rejoin once.
+                    player-models=true
                     """.getBytes());
         } catch (IOException ex) {
             Logger.global.logWarning("bluemap-entities: failed to write default config to " + configFile + " (" + ex + ")");

@@ -8,6 +8,7 @@ import de.bluecolored.bluemap.core.world.mca.blockentity.BlockEntityType;
 import de.bluecolored.bluemap.core.world.mca.entity.EntityType;
 import de.bluecolored.bluemap.core.world.mca.entity.MCAEntity;
 import de.bluecolored.bluemap.entities.blockentity.BeaconBlockEntity;
+import de.bluecolored.bluemap.entities.player.PlayerModels;
 import de.bluecolored.bluemap.entities.blockentity.ShelfBlockEntity;
 import de.bluecolored.bluemap.entities.entity.*;
 import de.bluecolored.bluemap.entities.renderer.*;
@@ -188,6 +189,8 @@ public class Addon implements Runnable {
         BlockEntityType.REGISTRY.register(new BlockEntityType.Impl(Key.minecraft("shelf"), ShelfBlockEntity.class));
         BlockRendererType.REGISTRY.register(new BlockRendererType.Impl(new Key("bluemap-entities", "beacon"), BeaconBeamRenderer::new));
         BlockEntityType.REGISTRY.register(new BlockEntityType.Impl(Key.minecraft("beacon"), BeaconBlockEntity.class));
+
+        PlayerModels.init();
     }
 
 }

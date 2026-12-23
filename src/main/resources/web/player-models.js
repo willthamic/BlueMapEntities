@@ -6,7 +6,11 @@
  * skins are the ones BlueMap downloads when a player joins, saved by the addon to the map's assets/playerskins/. The
  * box geometry comes from the generator's player models (vanilla's layers), copied next to this script. The live
  * data only has position and head rotation, so walking, the body turn and the idle arm bob are estimated from
- * movement like vanilla's HumanoidModel does from the real entity.
+ * movement like vanilla's HumanoidModel does from the real entity. On Paper the addon also writes each player's pose
+ * (gliding, swimming, crawling, sneaking, riptide, riding) and whether they wear an elytra to player-poses.json.
+ *
+ * Off by default: a switch in the map's settings menu turns it on per viewer (needs a BlueMap with the addon-switch
+ * hook, appState.addonSwitches). Until it's on, nothing is fetched and the head markers are untouched.
  */
 (function () {
     "use strict";
@@ -15,13 +19,20 @@
         classic: "assets/bluemap-entities/player.json",
         slim: "assets/bluemap-entities/player_slim.json",
     };
+    const POSES_URL = "assets/bluemap-entities/player-poses.json";
+    const ELYTRA_URL = "assets/bluemap-entities/elytra.png";
+    const SETTING_KEY = "bluemap-entities-player-models";
+    const SWITCH_LABEL = "3D players (beta)";
     const PLAYER_SET = "bm-players";
+    const POSES_INTERVAL_MILLIS = 1000;
     const SKIN_RETRY_MILLIS = 60 * 1000;
 
-    // beyond this the model is only a few pixels and the head icon is the better marker
-    const MODEL_DISTANCE = 250;
-    // closer than this the model takes over from the head icon (the name stays)
-    const ICON_DISTANCE = 50;
+    // on-screen model height in pixels: below the first it isn't drawn, above the second it replaces the head icon
+    // (the name stays). The icon comes back a bit below that, so it doesn't flicker while the view moves
+    const MODEL_MIN_PIXELS = 4;
+    const ICON_HIDE_PIXELS = 56;
+    const ICON_SHOW_PIXELS = 44;
+    const MODEL_HEIGHT = 1.8;
 
     // the webapp's player marker sits this far above the feet
     const MARKER_HEIGHT = 1.8;
@@ -35,6 +46,20 @@
         left_arm: [-5, 22, 0],
         right_leg: [1.9, 12, 0],
         left_leg: [-1.9, 12, 0],
+        // vanilla ElytraModel on the WingsLayer's 1/8 block push backwards
+        left_wing: [-5, 24, 2],
+        right_wing: [5, 24, 2],
+    };
+    // vanilla ElytraModel boxes (texOffs 22 0, 10x20x2, grown by 1, the right one mirrored) in the generated frame:
+    // x and y of vanilla's model space negated, relative to the pivot
+    const WING_BOXES = {
+        left_wing: {from: [-1, -21, -1], to: [11, 1, 3], mirror: false},
+        right_wing: {from: [-11, -21, -1], to: [1, 1, 3], mirror: true},
+    };
+    // the generator's face layout for a vanilla box at texOffs 22 0 sized 10 20 2, in pixels of the 64x32 texture
+    const WING_UVS = {
+        up: [34, 2, 24, 0], down: [44, 0, 34, 2], east: [22, 2, 24, 22],
+        north: [24, 2, 34, 22], west: [34, 2, 36, 22], south: [36, 2, 46, 22],
     };
     // vanilla lets the head turn this far from the body before the body follows
     const MAX_HEAD_TURN = 50;
@@ -44,8 +69,13 @@
     const DOUBLE_SIDE = 2;
 
     let three = null;
-    let models = null;         // {classic, slim}: part name -> BufferGeometry, or null while loading
+    let models = null;         // {classic, slim, wings}: part name -> BufferGeometry, or null while loading
     let modelsLoading = null;
+    let elytraTexture = null;
+    let poses = {};            // player uuid -> {pose, riding, elytra} from the server
+    let posesLoadedAt = 0;
+    let posesLoading = false;
+    let enabled = false;
     const skins = new Map();   // skin url -> {texture, slim} | "loading" | {failed: time}
     const states = new WeakMap(); // player marker -> model state
 
@@ -56,7 +86,50 @@
             return;
         }
         const viewer = app.mapViewer;
-        viewer.events.addEventListener("bluemapRenderFrame", event => frame(viewer, event.detail.delta));
+
+        try {
+            enabled = localStorage.getItem(SETTING_KEY) === "true";
+        } catch (error) {
+            enabled = false;
+        }
+        const switches = app.appState && app.appState.addonSwitches;
+        if (Array.isArray(switches)) {
+            switches.push({
+                id: SETTING_KEY,
+                label: SWITCH_LABEL,
+                on: enabled,
+                onChange: on => {
+                    enabled = on;
+                    try {
+                        localStorage.setItem(SETTING_KEY, String(on));
+                    } catch (error) {
+                        // private browsing: the switch still works for this visit
+                    }
+                    if (!on) detachAll(viewer);
+                    viewer.redraw();
+                },
+            });
+        } else {
+            // this BlueMap has no place for the switch, so the models stay off
+            enabled = false;
+        }
+
+        viewer.events.addEventListener("bluemapRenderFrame", event => {
+            if (enabled) frame(viewer, event.detail.delta);
+        });
+    }
+
+    function detachAll(viewer) {
+        const players = viewer.markers.markerSets.get(PLAYER_SET);
+        if (!players) return;
+        for (const marker of players.markers.values()) {
+            const state = states.get(marker);
+            if (!state) continue;
+            marker.remove(state.root);
+            state.material.dispose();
+            if (marker.playerHeadElement) marker.playerHeadElement.style.display = "";
+            states.delete(marker);
+        }
     }
 
     // the webapp bundles three.js without exposing it; take the classes from objects it already made
@@ -94,6 +167,7 @@
             loadModels();
             return;
         }
+        loadPoses();
 
         const dt = Math.min(deltaMillis / 1000, 0.25);
         let moving = false;
@@ -106,10 +180,10 @@
                 states.set(marker, state);
             }
 
-            const distance = viewDistance(viewer, marker.position);
-            state.root.visible = marker.visible && distance < MODEL_DISTANCE;
-            if (marker.playerHeadElement)
-                marker.playerHeadElement.style.display = state.root.visible && distance < ICON_DISTANCE ? "none" : "";
+            const pixels = screenHeight(viewer, marker.position, MODEL_HEIGHT);
+            state.root.visible = marker.visible && pixels > MODEL_MIN_PIXELS;
+            state.iconHidden = state.root.visible && pixels > (state.iconHidden ? ICON_SHOW_PIXELS : ICON_HIDE_PIXELS);
+            if (marker.playerHeadElement) marker.playerHeadElement.style.display = state.iconHidden ? "none" : "";
             if (state.root.visible) moving = animate(state, marker, dt) || moving;
             else rememberPosition(state, marker);
         }
@@ -117,11 +191,15 @@
         if (moving) viewer.redraw();
     }
 
-    function viewDistance(viewer, position) {
-        // the flat view fakes orthographic with a camera far away, there the zoom says how close the map is
+    /** How many pixels tall something this many blocks high at the position shows up. */
+    function screenHeight(viewer, position, blocks) {
+        const camera = viewer.camera;
+        // the flat view fakes orthographic with a camera far away, there the zoom says how much of the map shows
         const controls = viewer.controlsManager;
-        if (controls.ortho > 0.5) return controls.distance;
-        return distanceToCameraPlane(position, viewer.camera);
+        const distance = controls.ortho > 0.5 ? controls.distance : distanceToCameraPlane(position, camera);
+        if (distance <= 0) return 0;
+        const visible = 2 * distance * Math.tan(camera.fov * Math.PI / 360);
+        return blocks / visible * viewer.renderer.domElement.clientHeight;
     }
 
     // like the webapp's Marker.calculateDistanceToCameraPlane, which picks the player icon's size
@@ -144,10 +222,66 @@
         }
         if (skin === "loading" || skin.failed) return null;
 
-        const material = new three.ShaderMaterial({
+        const material = makeMaterial(map, skin.texture);
+
+        // vanilla's pose stack for a player: render offset, body yaw, tilt (gliding, swimming), riptide spin, the
+        // swimming shift, then the model scaled
+        const root = new three.Object3D();
+        root.position.set(0, -MARKER_HEIGHT, 0);
+        const tilt = new three.Object3D();
+        const spin = new three.Object3D();
+        const body = new three.Object3D();
+        body.scale.setScalar(PLAYER_SCALE);
+        root.add(tilt);
+        tilt.add(spin);
+        spin.add(body);
+
+        const parts = {};
+        const addPart = (name, geometry, partMaterial) => {
+            const part = new three.Mesh(geometry, partMaterial);
+            part.rotation.order = "ZYX"; // vanilla ModelPart.translateAndRotate
+            part.raycast = () => {}; // not clickable, clicks go to the map behind it
+            part.frustumCulled = false;
+            body.add(part);
+            parts[name] = part;
+        };
+        for (const [name, geometry] of Object.entries(skin.slim ? models.slim : models.classic))
+            addPart(name, geometry, material);
+
+        let wingMaterial = null;
+        if (elytraTexture) {
+            wingMaterial = makeMaterial(map, elytraTexture);
+            for (const [name, geometry] of Object.entries(models.wings)) addPart(name, geometry, wingMaterial);
+        }
+        marker.add(root);
+        marker.addEventListener("removed", () => {
+            material.dispose();
+            if (wingMaterial) wingMaterial.dispose();
+        });
+
+        const yaw = marker.data.rotation.yaw || 0;
+        return {
+            root, tilt, spin, body, parts, material,
+            iconHidden: false,
+            bodyYaw: yaw,
+            speed: 0,
+            walk: 0,
+            age: 0,
+            swimAmount: 0,
+            glideTicks: 0,
+            wingX: 0.2617994, wingY: 0, wingZ: -0.2617994,
+            velocity: [0, 0, 0],
+            lastX: marker.position.x,
+            lastY: marker.position.y,
+            lastZ: marker.position.z,
+        };
+    }
+
+    function makeMaterial(map, texture) {
+        return new three.ShaderMaterial({
             uniforms: {
                 ...map.hiresMaterial[0].uniforms,
-                textureImage: {value: skin.texture},
+                textureImage: {value: texture},
                 animationFrameHeight: {value: 1},
                 animationFrameIndex: {value: 0},
                 animationInterpolationFrameIndex: {value: 0},
@@ -162,65 +296,61 @@
             // vanilla draws player skins without culling, so the inside of the outer layer shows through its holes
             side: DOUBLE_SIDE,
         });
-
-        const root = new three.Object3D();
-        root.position.set(0, -MARKER_HEIGHT, 0);
-        root.scale.setScalar(PLAYER_SCALE);
-        const parts = {};
-        for (const [name, geometry] of Object.entries(skin.slim ? models.slim : models.classic)) {
-            const part = new three.Mesh(geometry, material);
-            const pivot = PIVOTS[name] || [0, 0, 0];
-            part.position.set(pivot[0] / 16, pivot[1] / 16, pivot[2] / 16);
-            part.rotation.order = "ZYX"; // vanilla ModelPart.translateAndRotate
-            part.raycast = () => {}; // not clickable, clicks go to the map behind it
-            part.frustumCulled = false;
-            root.add(part);
-            parts[name] = part;
-        }
-        marker.add(root);
-        marker.addEventListener("removed", () => material.dispose());
-
-        const yaw = marker.data.rotation.yaw || 0;
-        return {
-            root, parts,
-            bodyYaw: yaw,
-            speed: 0,
-            walk: 0,
-            age: 0,
-            lastX: marker.position.x,
-            lastZ: marker.position.z,
-        };
     }
 
     function rememberPosition(state, marker) {
         state.lastX = marker.position.x;
+        state.lastY = marker.position.y;
         state.lastZ = marker.position.z;
         state.speed = 0;
     }
 
-    /** Poses the model for this frame, returns whether it's walking. */
+    /** Poses the model for this frame, returns whether it's moving. */
     function animate(state, marker, dt) {
         const dx = marker.position.x - state.lastX;
+        const dy = marker.position.y - state.lastY;
         const dz = marker.position.z - state.lastZ;
         state.lastX = marker.position.x;
+        state.lastY = marker.position.y;
         state.lastZ = marker.position.z;
         const ticks = dt * 20;
         state.age += ticks;
 
-        // vanilla WalkAnimationState: speed = blocks moved per tick * 4, at most 1. The marker eases into each new
-        // position over a second, so the speed is smoothed more than vanilla's to keep the stride steady
+        const info = poses[marker.data.playerUuid] || {};
+        const pose = info.pose;
+        const gliding = pose === "glide";
+        const riptide = pose === "riptide";
+        const swimPose = pose === "swim" || pose === "crawl";
+        const sneaking = pose === "sneak";
+        const riding = !!info.riding;
+
+        // blocks per tick, smoothed: the marker eases into each new position over a second
+        const smooth = 1 - Math.exp(-dt / 0.4);
+        if (ticks > 0) {
+            for (const [i, d] of [dx, dy, dz].entries())
+                state.velocity[i] += (d / ticks - state.velocity[i]) * smooth;
+        }
+
+        // vanilla WalkAnimationState: speed = blocks moved per tick * 4, at most 1 (none while riding). Smoothed more
+        // than vanilla's to keep the stride steady
         const distance = Math.hypot(dx, dz);
-        const target = ticks > 0 ? Math.min(distance / ticks * 4, 1) : 0;
-        state.speed += (target - state.speed) * (1 - Math.exp(-dt / 0.4));
+        const target = ticks > 0 && !riding ? Math.min(distance / ticks * 4, 1) : 0;
+        state.speed += (target - state.speed) * smooth;
         if (state.speed < 0.01 && target === 0) state.speed = 0;
         state.walk += state.speed * ticks;
+
+        // vanilla swimAmount eases in and out over about half a second
+        state.swimAmount += ((swimPose ? 1 : 0) - state.swimAmount) * (1 - Math.exp(-dt / 0.15));
+        state.glideTicks = gliding ? state.glideTicks + ticks : 0;
 
         const headYaw = marker.data.rotation.yaw || 0;
         const pitch = marker.data.rotation.pitch || 0;
 
         // the body turns towards where the player walks (or away from it when walking backwards) and otherwise
-        // only follows the head once it's turned too far
-        if (state.speed > 0.1 && distance > 0) {
+        // only follows the head once it's turned too far; flying and swimming players face where they look
+        if (gliding || riptide || swimPose) {
+            state.bodyYaw = headYaw;
+        } else if (state.speed > 0.1 && distance > 0) {
             let moveYaw = Math.atan2(-dx, dz) * 180 / Math.PI;
             if (Math.abs(wrapDegrees(moveYaw - headYaw)) > 95) moveYaw += 180;
             state.bodyYaw += wrapDegrees(moveYaw - state.bodyYaw) * (1 - Math.exp(-dt / 0.15));
@@ -230,31 +360,165 @@
         if (turn < -MAX_HEAD_TURN) state.bodyYaw = headYaw + MAX_HEAD_TURN;
         state.bodyYaw = wrapDegrees(state.bodyYaw);
 
-        // facing south at yaw 0 like the game; the generated models face north
-        state.root.rotation.y = (180 - state.bodyYaw) * Math.PI / 180;
+        // vanilla AvatarRenderer: render offset and setupRotations, in degrees about the feet. The generated models
+        // face north, the game faces south at yaw 0
+        const deg = Math.PI / 180;
+        state.root.position.y = -MARKER_HEIGHT + (sneaking ? -2 / 16 : 0);
+        state.root.rotation.y = (180 - state.bodyYaw) * deg;
+        state.spin.rotation.y = 0;
+        state.body.position.set(0, 0, 0);
+        if (riptide) {
+            state.tilt.rotation.x = (-90 - pitch) * deg;
+            state.spin.rotation.y = state.age * -75 * deg;
+        } else if (gliding) {
+            const scale = Math.min(state.glideTicks * state.glideTicks / 100, 1);
+            state.tilt.rotation.x = scale * (-90 - pitch) * deg;
+        } else if (state.swimAmount > 0.001) {
+            const swimTilt = pose === "swim" ? -90 - pitch : -90;
+            state.tilt.rotation.x = state.swimAmount * swimTilt * deg;
+            if (swimPose) state.body.position.set(0, -1, 0.3);
+        } else {
+            state.tilt.rotation.x = 0;
+        }
 
-        // vanilla HumanoidModel.setupAnim, x and y rotations negated for the generated models' frame
+        // vanilla HumanoidModel.setupAnim with its numbers. Vanilla's model space has x and y the other way round,
+        // so x and y rotations are negated here, z rotations and z offsets stay
         const parts = state.parts;
+        const pivot = (name, x, y, z) => parts[name] && parts[name].position.set(x / 16, y / 16, z / 16);
+        const rotate = (name, x, y, z) => parts[name] && parts[name].rotation.set(-x, -y, z);
+        for (const name of Object.keys(PIVOTS)) {
+            if (parts[name]) pivot(name, ...PIVOTS[name]);
+        }
+
+        // gliding fast keeps the limbs still: vanilla divides the swing by (speed^2 / 0.2)^3 blocks per tick
+        let speedValue = 1;
+        if (gliding) {
+            const v = state.velocity;
+            speedValue = Math.max(1, Math.pow((v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) / 0.2, 3));
+        }
         const swing = state.walk * 0.6662;
-        const s = state.speed;
+        const s = state.speed / speedValue;
+        const arm = {
+            right: [Math.cos(swing + Math.PI) * 2 * s * 0.5, 0, 0],
+            left: [Math.cos(swing) * 2 * s * 0.5, 0, 0],
+        };
+        const leg = {
+            right: [Math.cos(swing) * 1.4 * s, 0.005, 0.005],
+            left: [Math.cos(swing + Math.PI) * 1.4 * s, -0.005, -0.005],
+        };
+        let headX = gliding ? -0.7853982 : pitch * deg;
+        const headY = wrapDegrees(headYaw - state.bodyYaw) * deg;
+        let bodyX = 0;
+
+        if (riding) {
+            arm.right[0] += -0.62831855;
+            arm.left[0] += -0.62831855;
+            leg.right = [-1.4137167, 0.31415927, 0.07853982];
+            leg.left = [-1.4137167, -0.31415927, -0.07853982];
+        }
+        if (sneaking) {
+            bodyX = 0.5;
+            arm.right[0] += 0.4;
+            arm.left[0] += 0.4;
+            pivot("right_leg", PIVOTS.right_leg[0], PIVOTS.right_leg[1], 4);
+            pivot("left_leg", PIVOTS.left_leg[0], PIVOTS.left_leg[1], 4);
+            pivot("head", 0, 24 - 4.2, 0);
+            pivot("body", 0, 24 - 3.2, 0);
+            pivot("right_arm", PIVOTS.right_arm[0], PIVOTS.right_arm[1] - 3.2, 0);
+            pivot("left_arm", PIVOTS.left_arm[0], PIVOTS.left_arm[1] - 3.2, 0);
+        }
+
+        // AnimationUtils.bobModelPart
         const bobZ = Math.cos(state.age * 0.09) * 0.05 + 0.05;
         const bobX = Math.sin(state.age * 0.067) * 0.05;
-        if (parts.head) {
-            parts.head.rotation.y = -wrapDegrees(headYaw - state.bodyYaw) * Math.PI / 180;
-            parts.head.rotation.x = -pitch * Math.PI / 180;
-        }
-        if (parts.right_arm) {
-            parts.right_arm.rotation.x = -(Math.cos(swing + Math.PI) * s + bobX);
-            parts.right_arm.rotation.z = bobZ;
-        }
-        if (parts.left_arm) {
-            parts.left_arm.rotation.x = -(Math.cos(swing) * s - bobX);
-            parts.left_arm.rotation.z = -bobZ;
-        }
-        if (parts.right_leg) parts.right_leg.rotation.x = -Math.cos(swing) * 1.4 * s;
-        if (parts.left_leg) parts.left_leg.rotation.x = -Math.cos(swing + Math.PI) * 1.4 * s;
+        arm.right[2] += bobZ;
+        arm.right[0] += bobX;
+        arm.left[2] -= bobZ;
+        arm.left[0] -= bobX;
 
-        return state.speed > 0;
+        // setupSwimAnimation: a stroke over 26 steps of the walk cycle, legs kicking
+        const swim = state.swimAmount;
+        if (swim > 0.001) {
+            if (!gliding) headX = lerp(swim, headX, -0.7853982);
+            const f = state.walk % 26;
+            let target;
+            if (f < 14) {
+                const q = quadraticArmUpdate(f) / quadraticArmUpdate(14);
+                target = {left: [0, Math.PI, Math.PI + 1.8707964 * q], right: [0, Math.PI, Math.PI - 1.8707964 * q]};
+            } else if (f < 22) {
+                const g = (f - 14) / 8;
+                target = {
+                    left: [1.5707964 * g, Math.PI, 5.012389 - 1.8707964 * g],
+                    right: [1.5707964 * g, Math.PI, 1.2707963 + 1.8707964 * g],
+                };
+            } else {
+                const g = (f - 22) / 4;
+                const x = 1.5707964 - 1.5707964 * g;
+                target = {left: [x, Math.PI, Math.PI], right: [x, Math.PI, Math.PI]};
+            }
+            for (const side of ["left", "right"]) {
+                arm[side] = [
+                    lerpAngle(swim, arm[side][0], target[side][0]),
+                    lerpAngle(swim, arm[side][1], target[side][1]),
+                    lerpAngle(swim, arm[side][2], target[side][2]),
+                ];
+            }
+            leg.left[0] = lerp(swim, leg.left[0], 0.3 * Math.cos(state.walk * 0.33333334 + Math.PI));
+            leg.right[0] = lerp(swim, leg.right[0], 0.3 * Math.cos(state.walk * 0.33333334));
+        }
+
+        rotate("head", headX, headY, 0);
+        rotate("body", bodyX, 0, 0);
+        rotate("right_arm", ...arm.right);
+        rotate("left_arm", ...arm.left);
+        rotate("right_leg", ...leg.right);
+        rotate("left_leg", ...leg.left);
+
+        // vanilla ElytraAnimationState: spread while gliding (less when diving), tucked when sneaking, eased 0.3 a tick
+        const showWings = !!info.elytra;
+        if (parts.left_wing) {
+            parts.left_wing.visible = parts.right_wing.visible = showWings;
+            let wx = 0.2617994, wz = -0.2617994, wy = 0;
+            if (gliding) {
+                const v = state.velocity;
+                const length = Math.hypot(v[0], v[1], v[2]);
+                let open = 1;
+                if (v[1] < 0 && length > 0) open = 1 - Math.pow(-v[1] / length, 1.5);
+                wx = lerp(open, 0.2617994, 0.34906584);
+                wz = lerp(open, -0.2617994, -1.5707964);
+            } else if (sneaking) {
+                wx = 0.6981317;
+                wz = -0.7853982;
+                wy = 0.08726646;
+            }
+            const ease = 1 - Math.pow(0.7, ticks);
+            state.wingX += (wx - state.wingX) * ease;
+            state.wingY += (wy - state.wingY) * ease;
+            state.wingZ += (wz - state.wingZ) * ease;
+            const wingDrop = sneaking ? 3 : 0;
+            pivot("left_wing", PIVOTS.left_wing[0], PIVOTS.left_wing[1] - wingDrop, PIVOTS.left_wing[2]);
+            pivot("right_wing", PIVOTS.right_wing[0], PIVOTS.right_wing[1] - wingDrop, PIVOTS.right_wing[2]);
+            rotate("left_wing", state.wingX, state.wingY, state.wingZ);
+            rotate("right_wing", state.wingX, -state.wingY, -state.wingZ);
+        }
+
+        return state.speed > 0 || riptide || gliding || state.swimAmount > 0.001;
+    }
+
+    function lerp(t, a, b) {
+        return a + t * (b - a);
+    }
+
+    // Mth.rotLerpRad: the short way round
+    function lerpAngle(t, a, b) {
+        let d = (b - a) % (2 * Math.PI);
+        if (d >= Math.PI) d -= 2 * Math.PI;
+        if (d < -Math.PI) d += 2 * Math.PI;
+        return a + t * d;
+    }
+
+    function quadraticArmUpdate(f) {
+        return -65 * f + f * f;
     }
 
     function wrapDegrees(angle) {
@@ -266,9 +530,23 @@
 
     function loadModels() {
         if (modelsLoading) return;
-        modelsLoading = Promise.all([fetchJson(MODEL_URLS.classic), fetchJson(MODEL_URLS.slim)])
-            .then(([classic, slim]) => models = {classic: buildParts(classic), slim: buildParts(slim)})
+        const elytra = loadImage(ELYTRA_URL).then(image => elytraTexture = pixelTexture(image), () => null);
+        modelsLoading = Promise.all([fetchJson(MODEL_URLS.classic), fetchJson(MODEL_URLS.slim), elytra])
+            .then(([classic, slim]) => models = {classic: buildParts(classic), slim: buildParts(slim), wings: buildWings()})
             .catch(error => console.error("bluemap-entities: could not load the player models", error));
+    }
+
+    // the server's pose list, about as often as BlueMap's own live player data
+    function loadPoses() {
+        if (posesLoading || Date.now() - posesLoadedAt < POSES_INTERVAL_MILLIS) return;
+        posesLoading = true;
+        fetch(POSES_URL, {cache: "no-store"})
+            .then(response => response.ok ? response.json() : {})
+            .then(data => poses = data && typeof data === "object" ? data : {}, () => poses = {})
+            .finally(() => {
+                posesLoading = false;
+                posesLoadedAt = Date.now();
+            });
     }
 
     async function fetchJson(url) {
@@ -279,7 +557,6 @@
 
     // one geometry per part ("head" holds "head" and "head/hat"), positioned around the part's pivot in blocks
     function buildParts(model) {
-        const textureSize = model.texture_size || [64, 64];
         const byPart = {};
         for (const element of model.elements) {
             const name = element.name.split("/")[0];
@@ -290,23 +567,49 @@
         for (const [name, elements] of Object.entries(byPart)) {
             const pivot = PIVOTS[name] || [0, 0, 0];
             const data = {position: [], normal: [], uv: []};
+            // block-model uvs are 0..16 across the whole texture
             for (const element of elements) {
                 for (const [direction, face] of Object.entries(element.faces))
-                    addFace(data, element.from, element.to, pivot, direction, face.uv, textureSize);
+                    addFace(data, element.from, element.to, pivot, direction, face.uv, 16, 16);
             }
-            const count = data.position.length / 3;
-            const geometry = new three.BufferGeometry();
-            geometry.setAttribute("position", new three.Float32BufferAttribute(data.position, 3));
-            geometry.setAttribute("normal", new three.Float32BufferAttribute(data.normal, 3));
-            geometry.setAttribute("uv", new three.Float32BufferAttribute(data.uv, 2));
-            geometry.setAttribute("color", new three.Float32BufferAttribute(new Array(count * 3).fill(1), 3));
-            geometry.setAttribute("ao", new three.Float32BufferAttribute(new Array(count).fill(1), 1));
-            // lit like open ground: full sky light, so it darkens at night with the terrain around it
-            geometry.setAttribute("sunlight", new three.Float32BufferAttribute(new Array(count).fill(15), 1));
-            geometry.setAttribute("blocklight", new three.Float32BufferAttribute(new Array(count).fill(0), 1));
-            parts[name] = geometry;
+            parts[name] = toGeometry(data);
         }
         return parts;
+    }
+
+    function buildWings() {
+        const parts = {};
+        for (const [name, box] of Object.entries(WING_BOXES)) {
+            const data = {position: [], normal: [], uv: []};
+            const pivot = PIVOTS[name];
+            const from = box.from.map((v, i) => v + pivot[i]);
+            const to = box.to.map((v, i) => v + pivot[i]);
+            for (let [direction, uv] of Object.entries(WING_UVS)) {
+                // vanilla's mirror() swaps the two side faces' texture areas and flips every face's u
+                if (box.mirror) {
+                    if (direction === "east") uv = WING_UVS.west;
+                    else if (direction === "west") uv = WING_UVS.east;
+                    uv = [uv[2], uv[1], uv[0], uv[3]];
+                }
+                addFace(data, from, to, pivot, direction, uv, 64, 32);
+            }
+            parts[name] = toGeometry(data);
+        }
+        return parts;
+    }
+
+    function toGeometry(data) {
+        const count = data.position.length / 3;
+        const geometry = new three.BufferGeometry();
+        geometry.setAttribute("position", new three.Float32BufferAttribute(data.position, 3));
+        geometry.setAttribute("normal", new three.Float32BufferAttribute(data.normal, 3));
+        geometry.setAttribute("uv", new three.Float32BufferAttribute(data.uv, 2));
+        geometry.setAttribute("color", new three.Float32BufferAttribute(new Array(count * 3).fill(1), 3));
+        geometry.setAttribute("ao", new three.Float32BufferAttribute(new Array(count).fill(1), 1));
+        // lit like open ground: full sky light, so it darkens at night with the terrain around it
+        geometry.setAttribute("sunlight", new three.Float32BufferAttribute(new Array(count).fill(15), 1));
+        geometry.setAttribute("blocklight", new three.Float32BufferAttribute(new Array(count).fill(0), 1));
+        return geometry;
     }
 
     // corners top-left, top-right, bottom-right, bottom-left as seen from outside, like minecraft's block-model faces
@@ -327,11 +630,11 @@
         north: [0, 0, -1], south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0], up: [0, 1, 0], down: [0, -1, 0],
     };
 
-    function addFace(data, from, to, pivot, direction, uv, textureSize) {
+    // uv in units where uWidth and vHeight span the whole texture
+    function addFace(data, from, to, pivot, direction, uv, uWidth, vHeight) {
         const corners = faceCorners(from, to, direction);
         if (!corners || !uv) return;
-        // block-model uvs are 0..16 across the whole texture
-        const u1 = uv[0] / 16, v1 = uv[1] / 16, u2 = uv[2] / 16, v2 = uv[3] / 16;
+        const u1 = uv[0] / uWidth, v1 = uv[1] / vHeight, u2 = uv[2] / uWidth, v2 = uv[3] / vHeight;
         const uvs = [[u1, v1], [u2, v1], [u2, v2], [u1, v2]];
         for (const i of [0, 3, 2, 0, 2, 1]) {
             const corner = corners[i];
@@ -342,18 +645,26 @@
     }
 
     function loadSkin(url) {
+        return loadImage(url).then(prepareSkin);
+    }
+
+    function loadImage(url) {
         return new Promise((resolve, reject) => {
             const image = new Image();
-            image.onload = () => {
-                try {
-                    resolve(prepareSkin(image));
-                } catch (error) {
-                    reject(error);
-                }
-            };
+            image.onload = () => resolve(image);
             image.onerror = reject;
             image.src = url;
         });
+    }
+
+    function pixelTexture(image) {
+        const texture = new three.Texture(image);
+        texture.magFilter = NEAREST_FILTER;
+        texture.minFilter = NEAREST_FILTER;
+        texture.generateMipmaps = false;
+        texture.flipY = false;
+        texture.needsUpdate = true;
+        return texture;
     }
 
     // vanilla SkinTextureDownloader.processLegacySkin: 64x32 skins get their left limbs mirrored from the right
@@ -401,14 +712,7 @@
             }
         }
         context.putImageData(pixels, 0, 0);
-
-        const texture = new three.Texture(canvas);
-        texture.magFilter = NEAREST_FILTER;
-        texture.minFilter = NEAREST_FILTER;
-        texture.generateMipmaps = false;
-        texture.flipY = false;
-        texture.needsUpdate = true;
-        return {texture, slim};
+        return {texture: pixelTexture(canvas), slim};
     }
 
     start();

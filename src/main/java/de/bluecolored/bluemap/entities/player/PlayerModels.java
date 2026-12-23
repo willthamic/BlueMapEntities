@@ -54,11 +54,27 @@ public final class PlayerModels {
     private static final String SCRIPT_RESOURCE = "/web/player-models.js";
     // the player models the generator makes from vanilla's layers, for the script to build its meshes from
     private static final String MODEL_RESOURCE = "/assets/minecraft/models/entity/%s/main.json";
+    private static final String ELYTRA_RESOURCE = "/web/elytra.png";
+
+    // checked here, PaperPlayerPoses can't even be loaded without bukkit
+    private static final boolean BUKKIT = classExists("org.bukkit.Bukkit");
 
     private PlayerModels() {}
 
+    private static boolean classExists(String name) {
+        try {
+            Class.forName(name, false, PlayerModels.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError ex) {
+            return false;
+        }
+    }
+
     public static void init() {
         BlueMapAPI.onEnable(PlayerModels::onEnable);
+        BlueMapAPI.onDisable(api -> {
+            if (BUKKIT) PaperPlayerPoses.stop();
+        });
     }
 
     private static void onEnable(BlueMapAPI api) {
@@ -69,6 +85,9 @@ public final class PlayerModels {
         // after a reload BlueMap may still have the wrapper from before
         if (!(current instanceof SkinSaver))
             api.getPlugin().setPlayerMarkerIconFactory(new SkinSaver(current));
+
+        // without it (fabric, neoforge) the models walk but can't glide, swim, sneak or sit
+        if (BUKKIT) PaperPlayerPoses.start(api);
     }
 
     private static void installScript(BlueMapAPI api) {
@@ -76,6 +95,7 @@ public final class PlayerModels {
             Path webRoot = api.getWebApp().getWebRoot();
             copy(MODEL_RESOURCE.formatted("player"), webRoot.resolve(WEB_FOLDER + "player.json"));
             copy(MODEL_RESOURCE.formatted("player_slim"), webRoot.resolve(WEB_FOLDER + "player_slim.json"));
+            copy(ELYTRA_RESOURCE, webRoot.resolve(WEB_FOLDER + "elytra.png"));
             copy(SCRIPT_RESOURCE, webRoot.resolve(WEB_FOLDER + "player-models.js"));
             api.getWebApp().registerScript(WEB_FOLDER + "player-models.js");
         } catch (IOException | RuntimeException ex) {

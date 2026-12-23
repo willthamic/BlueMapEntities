@@ -212,13 +212,14 @@
         return [nx / length, ny / length, nz / length];
     }
 
-    // vanilla: radius scale max(1, distance / 96), the distance from the camera to the beacon
+    // vanilla widens the beam with max(1, distance / 96) from the camera to the beacon. The map camera sits much
+    // farther out than a player, so the beams widen half as fast here
     function scale(viewer) {
         if (beams.length === 0) return;
         const camera = viewer.camera.position;
         for (const beam of beams) {
             const distance = camera.distanceTo(beam.position);
-            const s = Math.max(1, distance / BEAM_SCALE_THRESHOLD);
+            const s = Math.max(1, distance / BEAM_SCALE_THRESHOLD / 2);
             beam.scale.set(s, 1, s);
         }
     }

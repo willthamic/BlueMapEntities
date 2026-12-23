@@ -21,6 +21,8 @@
     const BEAM_SCALE_THRESHOLD = 96;
     // the top 80% of each beam fades out, instead of ending in a flat cut at the build limit
     const FADE_PART = 0.8;
+    // the beam goes on past the build limit by half its height, so the fade has room to trail off
+    const EXTRA_HEIGHT = 0.5;
 
     let three = null;   // classes borrowed from the webapp's own three.js
     let beams = [];     // meshes in the scene
@@ -91,11 +93,14 @@
 
         const classes = borrowThree(viewer);
         for (const beacon of beacons.beacons || []) {
-            const height = beacon.sections.reduce((sum, section) => sum + section[1], 0);
+            const sections = beacon.sections.map(section => section.slice());
+            const last = sections[sections.length - 1];
+            if (last) last[1] += Math.round(sections.reduce((sum, section) => sum + section[1], 0) * EXTRA_HEIGHT);
+            const height = sections.reduce((sum, section) => sum + section[1], 0);
             const materials = map.hiresMaterial.slice();
             for (const index of [solid, glow])
                 materials[index] = fadeMaterial(map.hiresMaterial[index], height * (1 - FADE_PART), height);
-            const mesh = new classes.Mesh(beamGeometry(classes, beacon.sections, solid, glow), materials);
+            const mesh = new classes.Mesh(beamGeometry(classes, sections, solid, glow), materials);
             mesh.position.set(beacon.x + 0.5, beacon.y, beacon.z + 0.5);
             mesh.raycast = () => {}; // not clickable, clicks go to the map behind it
             mesh.frustumCulled = false;
@@ -213,13 +218,13 @@
     }
 
     // vanilla widens the beam with max(1, distance / 96) from the camera to the beacon. The map camera sits much
-    // farther out than a player, so the beams widen half as fast here
+    // farther out than a player, so the beams widen only 75% as fast here
     function scale(viewer) {
         if (beams.length === 0) return;
         const camera = viewer.camera.position;
         for (const beam of beams) {
             const distance = camera.distanceTo(beam.position);
-            const s = Math.max(1, distance / BEAM_SCALE_THRESHOLD / 2);
+            const s = Math.max(1, distance / BEAM_SCALE_THRESHOLD * 0.75);
             beam.scale.set(s, 1, s);
         }
     }

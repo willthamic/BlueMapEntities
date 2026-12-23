@@ -7,7 +7,8 @@
  * box geometry comes from the generator's player models (vanilla's layers), copied next to this script. The live
  * data only has position and head rotation, so walking, the body turn and the idle arm bob are estimated from
  * movement like vanilla's HumanoidModel does from the real entity. On Paper the addon also writes each player's pose
- * (gliding, swimming, crawling, sneaking, riptide, riding) and whether they wear an elytra to player-poses.json.
+ * (gliding, swimming, crawling, sneaking, riptide, riding), whether they wear an elytra, and their armor to
+ * player-poses.json. Armor uses the armor stands' shapes (player-armor.json) and the map's own textures.
  *
  * Off by default: a switch in the map's settings menu turns it on per viewer (needs a BlueMap with the addon-switch
  * hook, appState.addonSwitches). Until it's on, nothing is fetched and the head markers are untouched.
@@ -15,12 +16,17 @@
 (function () {
     "use strict";
 
+    // the addon registers this script with a ?v= hash of its files; passing it on keeps browsers from mixing a new
+    // script with cached old files
+    const VERSION = document.currentScript ? new URL(document.currentScript.src).search : "";
     const MODEL_URLS = {
-        classic: "assets/bluemap-entities/player.json",
-        slim: "assets/bluemap-entities/player_slim.json",
+        classic: "assets/bluemap-entities/player.json" + VERSION,
+        slim: "assets/bluemap-entities/player_slim.json" + VERSION,
     };
     const POSES_URL = "assets/bluemap-entities/player-poses.json";
-    const ELYTRA_URL = "assets/bluemap-entities/elytra.png";
+    const ELYTRA_URL = "assets/bluemap-entities/elytra.png" + VERSION;
+    const ARMOR_URL = "assets/bluemap-entities/player-armor.json" + VERSION;
+    const ARMOR_LAYERS = {head: "humanoid", chest: "humanoid", legs: "humanoid_leggings", feet: "humanoid"};
     const SETTING_KEY = "bluemap-entities-player-models";
     const SWITCH_LABEL = "3D players (beta)";
     const PLAYER_SET = "bm-players";
@@ -72,6 +78,8 @@
     let models = null;         // {classic, slim, wings}: part name -> BufferGeometry, or null while loading
     let modelsLoading = null;
     let elytraTexture = null;
+    let armorData = null;      // player-armor.json with built geometry per slot and limb
+    const textureIndices = new Map(); // map textures url -> Promise of resource path -> material index
     let poses = {};            // player uuid -> {pose, riding, elytra} from the server
     let posesLoadedAt = 0;
     let posesLoading = false;
@@ -184,7 +192,10 @@
             state.root.visible = marker.visible && pixels > MODEL_MIN_PIXELS;
             state.iconHidden = state.root.visible && pixels > (state.iconHidden ? ICON_SHOW_PIXELS : ICON_HIDE_PIXELS);
             if (marker.playerHeadElement) marker.playerHeadElement.style.display = state.iconHidden ? "none" : "";
-            if (state.root.visible) moving = animate(state, marker, dt) || moving;
+            if (state.root.visible) {
+                updateArmor(state, poses[marker.data.playerUuid] || {}, map);
+                moving = animate(state, marker, dt) || moving;
+            }
             else rememberPosition(state, marker);
         }
         // the viewer slows to a few frames a second when nothing changes, too few for walking legs
@@ -263,6 +274,9 @@
         return {
             root, tilt, spin, body, parts, material,
             iconHidden: false,
+            armorKey: null,
+            armorLoad: 0,
+            armorMeshes: [],
             bodyYaw: yaw,
             speed: 0,
             walk: 0,
@@ -531,7 +545,8 @@
     function loadModels() {
         if (modelsLoading) return;
         const elytra = loadImage(ELYTRA_URL).then(image => elytraTexture = pixelTexture(image), () => null);
-        modelsLoading = Promise.all([fetchJson(MODEL_URLS.classic), fetchJson(MODEL_URLS.slim), elytra])
+        const armor = fetchJson(ARMOR_URL).then(data => armorData = buildArmor(data), () => null);
+        modelsLoading = Promise.all([fetchJson(MODEL_URLS.classic), fetchJson(MODEL_URLS.slim), elytra, armor])
             .then(([classic, slim]) => models = {classic: buildParts(classic), slim: buildParts(slim), wings: buildWings()})
             .catch(error => console.error("bluemap-entities: could not load the player models", error));
     }
@@ -552,7 +567,96 @@
     async function fetchJson(url) {
         const response = await fetch(url);
         if (!response.ok) throw new Error(url + ": " + response.status);
-        return response.json();
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        // a .gz file the server didn't already unpack (gzip magic number), like the map's textures.json.gz
+        if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+            const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+            return new Response(stream).json();
+        }
+        return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    // armor goes on with the map's own hires materials, found by texture in the map's textures.json
+    function textureIndex(map, resourcePath) {
+        const url = map.data.texturesUrl;
+        if (!textureIndices.has(url)) {
+            textureIndices.set(url, fetchJson(url).then(textures => {
+                const list = Array.isArray(textures) ? textures : textures.textures;
+                const indices = new Map();
+                list.forEach((texture, i) => indices.set(String(texture.resourcePath).replace(/^minecraft:/, ""), i));
+                return indices;
+            }).catch(() => new Map()));
+        }
+        return textureIndices.get(url).then(indices => indices.get(resourcePath.replace(/^minecraft:/, "")));
+    }
+
+    // the armor stand armor shapes moved onto the player: each limb around its armor pivot, which then sits on the
+    // player's part. The stand's leg armor is 0.1 pixel thinner than a player's (vanilla's extend(-0.1)), put back
+    function buildArmor(data) {
+        const geometries = {};
+        for (const [slot, limbs] of Object.entries(data.parts)) {
+            geometries[slot] = {};
+            for (const [limb, elements] of Object.entries(limbs)) {
+                const grow = limb.endsWith("_leg") ? 0.1 : 0;
+                const pivot = data.pivots[limb];
+                const parts = {position: [], normal: [], uv: []};
+                for (const element of elements) {
+                    const from = element.from.map(v => v - grow);
+                    const to = element.to.map(v => v + grow);
+                    for (const [direction, face] of Object.entries(element.faces))
+                        addFace(parts, from, to, pivot, direction, face.uv, 16, 16);
+                }
+                geometries[slot][limb] = toGeometry(parts);
+            }
+        }
+        return {...data, geometries};
+    }
+
+    /** Puts the armor the server lists on the model, when it changed. */
+    function updateArmor(state, info, map) {
+        const key = JSON.stringify(info.armor || null);
+        if (key === state.armorKey || !armorData) return;
+        state.armorKey = key;
+        const load = ++state.armorLoad;
+
+        for (const mesh of state.armorMeshes) {
+            mesh.parent.remove(mesh);
+            if (mesh.userData.ownGeometry) mesh.geometry.dispose();
+        }
+        state.armorMeshes = [];
+
+        for (const [slot, value] of Object.entries(info.armor || {})) {
+            const [item, dye] = Array.isArray(value) ? value : [value, null];
+            const asset = armorData.items[item];
+            const layers = asset && armorData.assets[asset] && armorData.assets[asset][ARMOR_LAYERS[slot]];
+            if (!layers || !armorData.geometries[slot]) continue;
+            for (const layer of layers) {
+                const path = "entity/equipment/" + ARMOR_LAYERS[slot] + "/" + layer.texture;
+                textureIndex(map, path).then(index => {
+                    if (index === undefined || load !== state.armorLoad || !map.hiresMaterial) return;
+                    const material = map.hiresMaterial[index];
+                    const color = layer.dyeable ? (dye !== null && dye !== undefined ? dye : layer.undyed_color) : null;
+                    for (const [limb, geometry] of Object.entries(armorData.geometries[slot])) {
+                        const part = state.parts[limb];
+                        if (!part) continue;
+                        const mesh = new three.Mesh(color === null ? geometry : tinted(geometry, color), material);
+                        mesh.userData.ownGeometry = color !== null;
+                        mesh.raycast = () => {};
+                        mesh.frustumCulled = false;
+                        part.add(mesh);
+                        state.armorMeshes.push(mesh);
+                    }
+                });
+            }
+        }
+    }
+
+    function tinted(geometry, rgb) {
+        const copy = geometry.clone();
+        const colors = copy.getAttribute("color");
+        const r = (rgb >> 16 & 255) / 255, g = (rgb >> 8 & 255) / 255, b = (rgb & 255) / 255;
+        for (let i = 0; i < colors.count; i++) colors.setXYZ(i, r, g, b);
+        return copy;
     }
 
     // one geometry per part ("head" holds "head" and "head/hat"), positioned around the part's pivot in blocks

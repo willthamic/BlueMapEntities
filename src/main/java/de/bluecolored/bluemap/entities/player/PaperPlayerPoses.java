@@ -31,6 +31,8 @@ import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.metadata.MetadataValue;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffectType;
@@ -45,9 +47,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * What BlueMap's live player data leaves out but the models need to be posed: gliding, swimming or crawling, sneaking,
- * riptide, riding, and whether an elytra is worn. Paper only. Read on the main thread twice a second and written to
- * a small json file in the webroot when it changes.
+ * What BlueMap's live player data leaves out but the models need: gliding, swimming or crawling, sneaking, riptide,
+ * riding, whether an elytra is worn, and the armor (item ids, leather dye). Paper only. Read on the main thread twice
+ * a second and written to a small json file in the webroot when it changes.
  */
 final class PaperPlayerPoses {
 
@@ -92,9 +94,15 @@ final class PaperPlayerPoses {
                 default -> player.isRiptiding() ? "riptide" : null;
             };
             boolean riding = player.isInsideVehicle();
-            ItemStack chest = player.getInventory().getChestplate();
+            PlayerInventory inventory = player.getInventory();
+            ItemStack chest = inventory.getChestplate();
             boolean elytra = chest != null && chest.getType() == Material.ELYTRA;
-            if (pose == null && !riding && !elytra) continue;
+            StringBuilder armor = new StringBuilder();
+            armor(armor, "head", inventory.getHelmet());
+            if (!elytra) armor(armor, "chest", chest);
+            armor(armor, "legs", inventory.getLeggings());
+            armor(armor, "feet", inventory.getBoots());
+            if (pose == null && !riding && !elytra && armor.isEmpty()) continue;
 
             if (json.length() > 1) json.append(',');
             json.append('"').append(player.getUniqueId()).append("\":{");
@@ -107,13 +115,31 @@ final class PaperPlayerPoses {
                 json.append(first ? "" : ",").append("\"riding\":true");
                 first = false;
             }
-            if (elytra) json.append(first ? "" : ",").append("\"elytra\":true");
+            if (elytra) {
+                json.append(first ? "" : ",").append("\"elytra\":true");
+                first = false;
+            }
+            if (!armor.isEmpty()) json.append(first ? "" : ",").append("\"armor\":{").append(armor).append('}');
             json.append('}');
         }
         String result = json.append('}').toString();
         if (result.equals(lastJson)) return;
         lastJson = result;
         writer.execute(() -> write(file, result));
+    }
+
+    // "slot":"minecraft:iron_helmet" or, dyed, "slot":["minecraft:leather_helmet",rgb]
+    private static void armor(StringBuilder json, String slot, ItemStack item) {
+        if (item == null || item.getType().isAir()) return;
+        if (!json.isEmpty()) json.append(',');
+        json.append('"').append(slot).append("\":");
+        String id = '"' + item.getType().getKey().toString() + '"';
+        // getItemMeta copies the item's data, so only for items that can be dyed
+        if (item.getType().name().startsWith("LEATHER_") && item.getItemMeta() instanceof LeatherArmorMeta leather
+                && leather.isDyed())
+            json.append('[').append(id).append(',').append(leather.getColor().asRGB()).append(']');
+        else
+            json.append(id);
     }
 
     // like BlueMap's own live-player filter, so nothing goes out about players the map doesn't show

@@ -52,9 +52,7 @@ public class FilteredRenderer implements EntityRenderer {
     public void render(Entity entity, BlockNeighborhood block, Part part, TileModelView tileModel) {
         if (!RenderFilter.shouldRender(entity)) return;
 
-        long startTime = System.nanoTime();
         delegate.render(entity, block, part, tileModel);
-        RenderFilter.recordRenderTime(System.nanoTime() - startTime);
 
         // mobs packed into the same spot (pens, farms) z-fight; nudge each one by a tiny offset derived from its uuid,
         // so it stays the same across re-renders. wall-mounted entities are left flush against their wall.

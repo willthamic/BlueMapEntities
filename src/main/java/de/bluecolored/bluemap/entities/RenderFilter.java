@@ -37,15 +37,12 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.LongAdder;
 
 public final class RenderFilter {
 
     public enum Category { STATIC, PASSIVE, HOSTILE }
 
     private static final String CONFIG_FILE = "bluemap-entities.conf";
-    private static final long LOG_INTERVAL_NANOS = 60L * 1000 * 1000 * 1000;
 
     private static boolean staticEntities = true;
     private static boolean passiveMobs = true;
@@ -61,10 +58,6 @@ public final class RenderFilter {
     private static boolean playerModels = true;
 
     private static final Map<Key, Category> CATEGORIES = new HashMap<>();
-
-    private static final LongAdder RENDER_NANOS = new LongAdder();
-    private static final LongAdder RENDER_COUNT = new LongAdder();
-    private static final AtomicLong LAST_LOG = new AtomicLong(System.nanoTime());
 
     private RenderFilter() {}
 
@@ -120,24 +113,6 @@ public final class RenderFilter {
         };
     }
 
-    /**
-     * Records time spent building entity-models in this addon and periodically
-     * logs a summary. Note that this only covers the model-building itself,
-     * loading the entity-data from the world-files happens in bluemap-core and
-     * is not included.
-     */
-    public static void recordRenderTime(long nanos) {
-        RENDER_NANOS.add(nanos);
-        RENDER_COUNT.increment();
-
-        long now = System.nanoTime();
-        long last = LAST_LOG.get();
-        if (now - last > LOG_INTERVAL_NANOS && LAST_LOG.compareAndSet(last, now)) {
-            Logger.global.logInfo("bluemap-entities: rendered %d entities so far, %.1f ms total addon render-time"
-                    .formatted(RENDER_COUNT.sum(), RENDER_NANOS.sum() / 1e6));
-        }
-    }
-
     public static void loadConfig() {
         Path configFile = findConfigFile();
         if (configFile == null) return;
@@ -167,8 +142,6 @@ public final class RenderFilter {
         itemDepthArmorStands = parse(props, "item-depth-armor-stands", itemDepthArmorStands);
         itemDepthFramesAndShelves = parse(props, "item-depth-frames-and-shelves", itemDepthFramesAndShelves);
         playerModels = parse(props, "player-models", playerModels);
-        Logger.global.logInfo("bluemap-entities: config loaded (static-entities=%s, passive-mobs=%s, hostile-mobs=%s, named-mobs=%s)"
-                .formatted(staticEntities, passiveMobs, hostileMobs, namedMobs));
     }
 
     private static boolean parse(Properties props, String key, boolean def) {

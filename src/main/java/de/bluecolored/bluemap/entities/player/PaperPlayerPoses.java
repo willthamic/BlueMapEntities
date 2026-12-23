@@ -24,12 +24,19 @@
  */
 package de.bluecolored.bluemap.entities.player;
 
+import com.google.gson.JsonObject;
 import de.bluecolored.bluemap.api.BlueMapAPI;
+import de.bluecolored.bluemap.api.BlueMapMap;
 import de.bluecolored.bluemap.core.logger.Logger;
+import de.bluecolored.bluemap.core.map.BmMap;
+import de.bluecolored.bluemap.core.resources.pack.resourcepack.model.Model;
+import de.bluecolored.bluemap.core.util.Key;
+import de.bluecolored.bluemap.entities.renderer.HeldItems;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.MainHand;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
@@ -43,21 +50,28 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
  * What BlueMap's live player data leaves out but the models need: gliding, swimming or crawling, sneaking, riptide,
- * riding, whether an elytra is worn, and the armor (item ids, leather dye). Paper only. Read on the main thread twice
- * a second and written to a small json file in the webroot when it changes.
+ * riding, whether an elytra is worn, the armor (item ids, leather dye) and the items in each hand. Paper only. Read on
+ * the main thread twice a second and written to a small json file in the webroot when it changes. Each held item's
+ * shape is baked once per server start into its own file next to it (held/<namespace>/<item>.json).
  */
 final class PaperPlayerPoses {
 
     private static final String FILE = "assets/bluemap-entities/player-poses.json";
+    private static final String HELD_FOLDER = "assets/bluemap-entities/held/";
     private static final long PERIOD_TICKS = 10;
 
     private static BukkitTask task;
     private static String lastJson;
+    // items whose shape file was written (or couldn't be), main thread
+    private static final Set<String> baked = new HashSet<>();
     private static final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "bluemap-entities-player-poses");
         thread.setDaemon(true);
@@ -70,9 +84,12 @@ final class PaperPlayerPoses {
         stop();
         Plugin bluemap = Bukkit.getPluginManager().getPlugin("BlueMap");
         if (bluemap == null) return;
-        Path file = api.getWebApp().getWebRoot().resolve(FILE);
+        Path webRoot = api.getWebApp().getWebRoot();
+        Function<Key, Model> models = models(api);
+        HeldItems.preload();
         lastJson = null;
-        task = Bukkit.getScheduler().runTaskTimer(bluemap, () -> collect(api, file), PERIOD_TICKS, PERIOD_TICKS);
+        baked.clear();
+        task = Bukkit.getScheduler().runTaskTimer(bluemap, () -> collect(api, webRoot, models), PERIOD_TICKS, PERIOD_TICKS);
     }
 
     static synchronized void stop() {
@@ -81,7 +98,7 @@ final class PaperPlayerPoses {
     }
 
     // main thread
-    private static void collect(BlueMapAPI api, Path file) {
+    private static void collect(BlueMapAPI api, Path webRoot, Function<Key, Model> models) {
         StringBuilder json = new StringBuilder("{");
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (hidden(api, player)) continue;
@@ -102,7 +119,11 @@ final class PaperPlayerPoses {
             if (!elytra) armor(armor, "chest", chest);
             armor(armor, "legs", inventory.getLeggings());
             armor(armor, "feet", inventory.getBoots());
-            if (pose == null && !riding && !elytra && armor.isEmpty()) continue;
+            String main = held(webRoot, models, inventory.getItemInMainHand());
+            String off = held(webRoot, models, inventory.getItemInOffHand());
+            boolean leftHanded = player.getMainHand() == MainHand.LEFT;
+            String right = leftHanded ? off : main, left = leftHanded ? main : off;
+            if (pose == null && !riding && !elytra && armor.isEmpty() && right == null && left == null) continue;
 
             if (json.length() > 1) json.append(',');
             json.append('"').append(player.getUniqueId()).append("\":{");
@@ -119,13 +140,21 @@ final class PaperPlayerPoses {
                 json.append(first ? "" : ",").append("\"elytra\":true");
                 first = false;
             }
-            if (!armor.isEmpty()) json.append(first ? "" : ",").append("\"armor\":{").append(armor).append('}');
+            if (!armor.isEmpty()) {
+                json.append(first ? "" : ",").append("\"armor\":{").append(armor).append('}');
+                first = false;
+            }
+            if (right != null) {
+                json.append(first ? "" : ",").append("\"right\":\"").append(right).append('"');
+                first = false;
+            }
+            if (left != null) json.append(first ? "" : ",").append("\"left\":\"").append(left).append('"');
             json.append('}');
         }
         String result = json.append('}').toString();
         if (result.equals(lastJson)) return;
         lastJson = result;
-        writer.execute(() -> write(file, result));
+        writer.execute(() -> write(webRoot.resolve(FILE), result));
     }
 
     // "slot":"minecraft:iron_helmet" or, dyed, "slot":["minecraft:leather_helmet",rgb]
@@ -140,6 +169,38 @@ final class PaperPlayerPoses {
             json.append('[').append(id).append(',').append(leather.getColor().asRGB()).append(']');
         else
             json.append(id);
+    }
+
+    /**
+     * The item's id if the script can draw it. Its shape file is queued before the poses that first name it, on the
+     * same writer thread, so the script never asks for a file that isn't there yet.
+     */
+    private static String held(Path webRoot, Function<Key, Model> models, ItemStack item) {
+        if (item == null || item.getType().isAir()) return null;
+        String id = item.getType().getKey().toString();
+        if (!HeldItems.drawable(id)) return null;
+        if (baked.add(id)) {
+            Path file = webRoot.resolve(HELD_FOLDER + id.replace(':', '/') + ".json");
+            writer.execute(() -> {
+                JsonObject shape = HeldItems.bake(id, models);
+                write(file, shape == null ? "null" : shape.toString());
+            });
+        }
+        return id;
+    }
+
+    // model items need the resource pack the maps were rendered with, only reachable through BlueMap's core
+    private static Function<Key, Model> models(BlueMapAPI api) {
+        for (BlueMapMap map : api.getMaps()) {
+            try {
+                Object bmMap = map.getClass().getMethod("map").invoke(map);
+                if (bmMap instanceof BmMap core) return core.getResourcePack().getModels()::get;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+                Logger.global.logDebug("bluemap-entities: no resource pack for held items (" + ex + ")");
+                return null;
+            }
+        }
+        return null;
     }
 
     // like BlueMap's own live-player filter, so nothing goes out about players the map doesn't show
@@ -159,7 +220,7 @@ final class PaperPlayerPoses {
             Files.writeString(temp, json, StandardCharsets.UTF_8);
             Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException ex) {
-            Logger.global.logWarning("bluemap-entities: could not write the player poses (" + ex + ")");
+            Logger.global.logWarning("bluemap-entities: could not write " + file.getFileName() + " (" + ex + ")");
         }
     }
 

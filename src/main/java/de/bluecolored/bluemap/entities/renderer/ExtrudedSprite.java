@@ -51,7 +51,7 @@ final class ExtrudedSprite {
     // pulls the side faces' texture coordinates 0.1 pixel into their pixel, like vanilla, so they don't bleed into the next one
     private static final float UV_SHRINK = 0.1f;
     // stacked layers of a multi-layer sprite (potions, dyed items) grow by this per layer so they don't z-fight, in pixels
-    private static final float LAYER_OFFSET = 0.016f;
+    static final float LAYER_OFFSET = 0.016f;
 
     private static final int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;
     // vanilla SideDirection to the direction of the baked face
@@ -155,7 +155,7 @@ final class ExtrudedSprite {
                 .translate(cx, cy, cz);
     }
 
-    private static String sideKey(Quad quad) {
+    static String sideKey(Quad quad) {
         StringBuilder key = new StringBuilder();
         for (float[] p : quad.positions())
             key.append(Math.round(p[0] * 4096)).append(',').append(Math.round(p[1] * 4096)).append(';');
@@ -192,6 +192,12 @@ final class ExtrudedSprite {
                 {{F, T, F}, {F, F, F}, {F, F, T}, {F, T, T}},
                 {{T, T, T}, {T, F, T}, {T, F, F}, {T, T, F}},
         };
+    }
+
+    /** the sprite's entry in bluemap-entities-sprite-edges.json, null for no side faces */
+    static int[] edges(String sprite) {
+        loadData();
+        return edges.get(sprite);
     }
 
     private static synchronized void loadData() {

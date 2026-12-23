@@ -53,6 +53,7 @@ public final class RenderFilter {
     private static boolean shelfItems = true;
     private static boolean bannerPatterns = true;
     private static boolean beaconBeams = true;
+    private static boolean beaconBeamsEverywhere = true;
     private static boolean itemDepthArmorStands = true;
     private static boolean itemDepthFramesAndShelves = false;
     private static boolean playerModels = true;
@@ -83,6 +84,11 @@ public final class RenderFilter {
 
     public static boolean isBeaconBeams() {
         return beaconBeams;
+    }
+
+    /** beams go to a list the web map draws at every distance, instead of into the hires tiles */
+    public static boolean isBeaconBeamsEverywhere() {
+        return beaconBeamsEverywhere;
     }
 
     /** draw flat items held by armor stands with vanilla's one pixel of depth */
@@ -139,6 +145,7 @@ public final class RenderFilter {
         shelfItems = parse(props, "shelf-items", shelfItems);
         bannerPatterns = parse(props, "banner-patterns", bannerPatterns);
         beaconBeams = parse(props, "beacon-beams", beaconBeams);
+        beaconBeamsEverywhere = parse(props, "beacon-beams-everywhere", beaconBeamsEverywhere);
         itemDepthArmorStands = parse(props, "item-depth-armor-stands", itemDepthArmorStands);
         itemDepthFramesAndShelves = parse(props, "item-depth-frames-and-shelves", itemDepthFramesAndShelves);
         playerModels = parse(props, "player-models", playerModels);
@@ -192,6 +199,11 @@ public final class RenderFilter {
 
                     # render the beams of active beacons
                     beacon-beams=true
+
+                    # show beacon beams at every distance on the web map, not only where the detailed (hires) tiles
+                    # are loaded. the beams are then left out of the tiles and drawn by a script the addon adds to
+                    # the webapp. tiles with a beacon need a re-render after changing this
+                    beacon-beams-everywhere=true
 
                     # give flat items (swords, sticks, ...) held by armor stands their one pixel of depth, like in game
                     item-depth-armor-stands=true

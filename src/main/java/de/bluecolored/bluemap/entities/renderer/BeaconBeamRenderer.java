@@ -89,7 +89,8 @@ public class BeaconBeamRenderer implements BlockRenderer {
     public void render(BlockNeighborhood block, Variant variant, TileModelView tileModel, Color blockColor) {
         modelRenderer.render(block, variant, tileModel, blockColor);
 
-        if (!RenderFilter.isBeaconBeams()) return;
+        // drawn by the web map instead, see BeaconBeamPass
+        if (!RenderFilter.isBeaconBeams() || RenderFilter.isBeaconBeamsEverywhere()) return;
         if (!(block.getBlockEntity() instanceof BeaconBlockEntity beacon) || beacon.getLevels() <= 0) return;
 
         List<int[]> sections = sections(block);
@@ -106,7 +107,7 @@ public class BeaconBeamRenderer implements BlockRenderer {
     }
 
     /** {color, height} per section, height in blocks counted from the beacon; empty when something blocks the beam */
-    private static List<int[]> sections(BlockNeighborhood block) {
+    public static List<int[]> sections(ExtendedBlock block) {
         DimensionType dimension = block.getDimensionType();
         int x = block.getX(), z = block.getZ();
         int top = dimension.getMinY() + dimension.getHeight() - 1;

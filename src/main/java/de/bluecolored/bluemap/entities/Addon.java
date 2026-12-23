@@ -3,12 +3,15 @@ package de.bluecolored.bluemap.entities;
 import de.bluecolored.bluemap.core.map.hires.block.BlockRendererType;
 import de.bluecolored.bluemap.core.map.hires.entity.EntityRendererType;
 import de.bluecolored.bluemap.core.map.hires.entity.ResourceModelRenderer;
+import de.bluecolored.bluemap.core.map.hires.RenderPassType;
 import de.bluecolored.bluemap.core.util.Key;
 import de.bluecolored.bluemap.core.world.mca.blockentity.BlockEntityType;
 import de.bluecolored.bluemap.core.world.mca.entity.EntityType;
 import de.bluecolored.bluemap.core.world.mca.entity.MCAEntity;
 import de.bluecolored.bluemap.entities.blockentity.BeaconBlockEntity;
 import de.bluecolored.bluemap.entities.player.PlayerModels;
+import de.bluecolored.bluemap.entities.beacon.BeaconBeamLayer;
+import de.bluecolored.bluemap.entities.beacon.BeaconBeamPass;
 import de.bluecolored.bluemap.entities.blockentity.ShelfBlockEntity;
 import de.bluecolored.bluemap.entities.entity.*;
 import de.bluecolored.bluemap.entities.renderer.*;
@@ -190,6 +193,8 @@ public class Addon implements Runnable {
         BlockRendererType.REGISTRY.register(new BlockRendererType.Impl(new Key("bluemap-entities", "beacon"), BeaconBeamRenderer::new));
         BlockEntityType.REGISTRY.register(new BlockEntityType.Impl(Key.minecraft("beacon"), BeaconBlockEntity.class));
 
+        RenderPassType.REGISTRY.register(new RenderPassType.Impl(new Key("bluemap-entities", "beacon_beams"), BeaconBeamPass::new));
+        BeaconBeamLayer.init();
         PlayerModels.init();
     }
 

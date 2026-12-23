@@ -346,9 +346,12 @@
         }
 
         // vanilla WalkAnimationState: speed = blocks moved per tick * 4, at most 1 (none while riding). Smoothed more
-        // than vanilla's to keep the stride steady
+        // than vanilla's to keep the stride steady. Gliding and riptide get none either: vanilla divides the swing by
+        // the flight speed, which at any real glide speed leaves the limbs still, but the eased marker's speed is too
+        // unreliable to reproduce that
         const distance = Math.hypot(dx, dz);
-        const target = ticks > 0 && !riding ? Math.min(distance / ticks * 4, 1) : 0;
+        const still = riding || gliding || riptide;
+        const target = ticks > 0 && !still ? Math.min(distance / ticks * 4, 1) : 0;
         state.speed += (target - state.speed) * smooth;
         if (state.speed < 0.01 && target === 0) state.speed = 0;
         state.walk += state.speed * ticks;
@@ -404,14 +407,8 @@
             if (parts[name]) pivot(name, ...PIVOTS[name]);
         }
 
-        // gliding fast keeps the limbs still: vanilla divides the swing by (speed^2 / 0.2)^3 blocks per tick
-        let speedValue = 1;
-        if (gliding) {
-            const v = state.velocity;
-            speedValue = Math.max(1, Math.pow((v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) / 0.2, 3));
-        }
         const swing = state.walk * 0.6662;
-        const s = state.speed / speedValue;
+        const s = state.speed;
         const arm = {
             right: [Math.cos(swing + Math.PI) * 2 * s * 0.5, 0, 0],
             left: [Math.cos(swing) * 2 * s * 0.5, 0, 0],
